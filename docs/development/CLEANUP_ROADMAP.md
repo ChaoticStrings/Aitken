@@ -85,9 +85,12 @@ seams. Check on the phone, after a session backup. Note: [`CLEANUP_S3.md`](CLEAN
 - [x] Looked at on the phone after a session backup; fixed START SESSION's overlapping lines.
   The recording screen waits for the owner's next ride.
 
-### S4 · Prototype Review mode
+### S4 · Prototype Review mode (done 2026-12-30)
 Comment and tidy the Review `<script>` block section by section, and keep the section map in
 `docs/workbench/README.md` true. No splitting into files (see `DECISIONS.md`).
+Note: [`CLEANUP_S4.md`](CLEANUP_S4.md).
+- [x] Every Review banner says what its section holds; metrics moved out of `DSP MIRROR`.
+- [x] The section map lists every banner; suite 13 keeps it that way.
 
 ### S5 · Atlas and Datasets
 Do the same for the Atlas `<script>` block. Rework `docs/data/datasets.md` so it reads top-down for

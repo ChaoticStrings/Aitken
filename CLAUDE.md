@@ -34,7 +34,7 @@ The project has one maintainer. The docs call the owner "Vision". The repo is **
 ./gradlew testDebugUnitTest            # ~130 JVM tests, no device
 ./gradlew :app:assembleDebug
 
-# Prototype browser suites (01–10 and 12, plus opt-in 11 with ATLAS_DB=…): ~6 min, needs Chrome + python3
+# Prototype browser suites (01–10, 12, 13, plus opt-in 11 with ATLAS_DB=…): ~6 min, needs Chrome + python3
 cd Prototype/atlas-tests && npm ci && npm test        # or: npm test -- 02 05
 
 # Datasets

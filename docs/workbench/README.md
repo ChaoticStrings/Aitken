@@ -30,18 +30,53 @@ is what a solo maintainer and a phone browser both need. There is no `atlas-src/
 script behind it. If the file is ever split into sources, `workbench.html` must stay a build
 output that still works on its own.
 
-## Finding your way around (6,500 lines)
+## Finding your way around (6,600 lines)
 
-Search for the banner text (`/* ===` followed by the name) rather than line numbers, which drift.
+Search for the banner text (`/* ===` followed by the name) rather than line numbers, which
+drift. Every banner in the file is listed below; Atlas suite 13 fails if one is missing here.
 
-| Block | Lines (approx.) | What |
+| Block | Lines (approx.) | Banners |
 |---|---|---|
-| Boot `<script>` | 8–40 | theme and mode before first paint |
-| `<style>` | 48–997 | Review styles, then `ATLAS`, `MOBILE / TOUCH`, `MOBILE / TOUCH -- ATLAS` |
+| Boot `<script>` | 8–40 | (none) theme and mode before first paint |
+| `<style>` | 48–997 | Review styles, then `ATLAS (multi-session map)`, `MOBILE / TOUCH`, `MOBILE / TOUCH -- ATLAS` |
 | Markup | 997–1329 | Review panes, Atlas sidebar and cards, mobile sheets |
-| Review `<script>` | 1329–4212 | `CONSTANTS` · `UTIL` · `CSV PARSE` · **`DSP MIRROR`** · `STATE` · `LOADING` · `TREE PANEL` · `INSPECTOR` · `WAVEFORM CANVAS` · `DETECTION TUNABLES PANEL` (simulation) · `MAP (Leaflet)` · `EXPORT` · `PERSISTENCE (IndexedDB)` |
-| Atlas `<script>` | 4213–6217 | lettered sections `A. UTILITIES` to `H. DETAIL CARDS`, then `IMPORT FLOWS`, `MODES, DROP, BOOT`; exposes `window.AitkenAtlas` for the tests |
-| Mobile shell `<script>` | 6218–6545 | `MOBILE SHELL`, `SHEETS`, the Review dock and the Atlas bottom sheet |
+| Review `<script>` | 1329–4368 | see the next table |
+| Atlas `<script>` | 4369–6376 | `ATLAS` (the block's own map of its sections), then `A. UTILITIES`, `B. RECORDER-FORMAT REGISTRY`, `C. TOLERANT PARSERS`, `D. SESSION BUILD / IMPORT`, `D2. SQLITE STORE`, `D3. SESSION / SOURCE DAO`, `E. CONTRACTOR SOURCES`, `F. MAP ENGINE`, `G. SIDEBAR UI`, `H. DETAIL CARDS`, `IMPORT FLOWS`, `MODES, DROP, BOOT`; exposes `window.AitkenAtlas` for the tests |
+| Mobile shell `<script>` | 6377–6704 | `MOBILE SHELL`, `SHEETS`, `REVIEW` (dock, Add popover, sheets), `ATLAS` (bottom sheet) |
+
+### Review `<script>`, in file order
+
+Each banner opens with a sentence on what the section is for.
+
+| Banner | What lives there |
+|---|---|
+| `CONSTANTS` | M-scale, severity and tag colours, fonts, touch/compact layout tests (the M-scale and colours are mirrored in the app's `MScale.kt` and `Severity.kt`) |
+| `UTIL` | formatting, clamp, binary search on time arrays, ids, toast |
+| `CSV PARSE / STRINGIFY` | session CSVs to typed arrays, edited segments and labels back to CSV |
+| **`DSP MIRROR`** | the detector's JavaScript copy: recomputed vertical, jerk and rolling std, and `simulateDetector` for Simulate ([`../detector/`](../detector/README.md)) |
+| `STANDARDS & METRICS` | the "Standards & metrics" channels: peak/RMS, VDV, crest factor, ISO 2631 running RMS, band-pass, hybrid. Display only |
+| `STATE` | `S`, the one state object; undo/redo |
+| `LOADING` | zip or folder into `S`; config.json; the tunables Simulate starts from |
+| `REVIEW STATE` | the UNREVIEWED → IN REVIEW → REVIEWED → EXPORTED badge |
+| `TREE PANEL` | the left-hand list of segments, tags and ranges |
+| `SELECTION` | one selection kept in step across tree, inspector, waveform and map |
+| `INSPECTOR` | the right-hand panel: session summary, item editor, bulk actions |
+| `WAVEFORM CANVAS` | canvas sizing at the device pixel ratio |
+| `RESIZABLE PANELS` | splitters between panes, persisted in `localStorage` |
+| `WAVEFORM DRAWING` | channel series and `drawWave`; the min/max pyramid for long rides |
+| `WAVEFORM INTERACTION` | hit testing, mouse and touch gestures, multi-select, hover tips |
+| `DETECTION TUNABLES PANEL` | the Simulate panel |
+| `METRIC TUNABLES PANEL` | settings for the selected metric channel |
+| `MINIMAP` | the whole-ride envelope and the view window |
+| `MAP (Leaflet)` | GPS track, markers, cursor |
+| `ADD TAG MODAL` | choosing a hand-placed tag's label |
+| `ADD-MODE TOOLBAR` | adding point tags, ranges and segments by hand |
+| `EXPORT` | the clean bundle, verified by a read-back before EXPORTED is set |
+| `FILE OPEN / DRAG-DROP` | open buttons and dropping a zip |
+| `RENDER ALL` | redraw everything, then schedule the autosave |
+| `PERSISTENCE (IndexedDB)` | autosave of the open session |
+| `RECENT SESSIONS UI` | the Recent picker |
+| `CLEAR WORKBENCH` | closing a session: export-then-clear, clear, or discard |
 
 ## Pitfalls
 
