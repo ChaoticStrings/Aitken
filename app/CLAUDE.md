@@ -1,0 +1,55 @@
+# app/ — Luna, the Android recording app
+
+Kotlin + Jetpack Compose, minSdk 29, package `com.aitken.*`. `applicationId` and `namespace` stay
+`com.chaotic.aitken`: never change them.
+
+## How a ride flows through the code
+
+```
+sensor/ SensorStream ──► dsp/ GravityEstimator → Verticalizer → JerkFilter, RollingStats
+                                   │
+location/ GpsProvider ──┐          ▼
+                        │   segment/ NoiseFloorCalibrator (session start) → SegmentDetector
+                        │            (+ LongitudinalMotionWatcher, Odometer, RoughPatchTracker)
+                        ▼          │
+             recording/ RecordingPipeline ◄── tagging/ TagMatcher (late taps snap back)
+                        │
+             recording/ SessionRecorder ──► storage/ SafStorageAdapter ──► backup/ BackupAgent
+                        ▲
+             recording/ AitkenRecordingService (foreground service; owns the pipeline)
+             app/ MainActivity, AitkenSessionScreen, SettingsScreen, Tunables (UI and settings)
+```
+
+| Package | Role | Android-coupled? |
+|---|---|---|
+| `dsp`, `segment`, `tagging` | Pure signal logic: the core of the project | no, fully unit-tested |
+| `recording` | Pipeline wiring, session files, foreground service | `RecordingPipeline`/`SessionRecorder` no; service yes |
+| `location`, `storage`, `sensor` | Seams over Android APIs, each with a fake under `src/test` | the `Android*` classes |
+| `classifier`, `backup` | Classifier-config loading (not wired yet, ticket 13) and backup | thin |
+| `app` | Activity, Compose screens, scales, settings | yes |
+
+## Session files (written by `SessionRecorder`)
+
+`sensor.csv`, `gps.csv`, `segments.csv`, `labels.csv`, `patches.csv`, plus `config.json`. Every
+CSV row starts with its own `schema_version`. **Bump that version whenever a file's columns
+change**, and teach the Prototype's recorder-format registry (`B. RECORDER-FORMAT REGISTRY` in
+`workbench.html`) to read the new version. Old sessions must keep loading.
+
+## Rules for this folder
+
+- Test first, with JVM tests in `src/test/java/com/aitken/<package>/`. Fake only `GpsProvider`
+  and `SafStorageAdapter` (and `SafFolderGrant`); everything else is tested as pure logic.
+- Units go in names or KDoc: m/s², nanoseconds (`…Ns`), metres, m/s.
+- Changing detection maths? The Prototype's `DSP MIRROR` and `tools/replay/` must change too
+  (see the root `CLAUDE.md`).
+- `Tunables` are rider-adjustable and recorded into `config.json`. A new tunable needs a
+  default, a settings control and a `config.json` field.
+
+## Pitfalls
+
+- Peaks are measured as **deviation from gravity**, not raw magnitude; this was a real bug in 25% of segments.
+- Calibration runs during the first seconds of a session and is motion-gated (ticket 29). A
+  window recorded while moving once swung segment counts from 12 to 132.
+- `turning` stops a *new* segment from opening but never closes an open one.
+- `AitkenSessionScreen.kt` is about 700 lines. Split it along its seams instead of growing it (roadmap S3).
+- No instrumented tests exist. `connectedAndroidTest` would install on the real phone, so ask first.
