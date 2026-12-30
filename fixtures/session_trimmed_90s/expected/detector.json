@@ -1,0 +1,23 @@
+{
+  "about": "Kotlin RecordingPipeline (the reference) on session_trimmed_90s with default Tunables. Written by app/src/test/java/com/aitken/recording/DetectorParityTest.kt; do not edit by hand.",
+  "parameters": {"calibrationDurationMs": 10000, "peakFactor": 3.0, "roughFactor": 1.5, "floor": 0.5, "rollingWindowMs": 1000, "endQuietMs": 500, "minSegmentDurationMs": 30, "turnYawThresholdRadS": 1.0, "roughPatchDistanceM": 2.5},
+  "calibration": {"mThreshold": 5.8277025, "dThreshold": 2.5277047, "meanPeak": 1.9425675, "peakCount": 330, "maxRoughness": 1.6851364, "windowFilled": true, "cleanMs": 10004, "elapsedMs": 19074},
+  "segments": [
+    {"startNs": 95748299745140, "durationNs": 298348963, "peakM": 8.42023, "rmsM": 3.9797642},
+    {"startNs": 95749761655033, "durationNs": 1521578420, "peakM": 15.434892, "rmsM": 3.43032},
+    {"startNs": 95758324266993, "durationNs": 238679083, "peakM": 7.717126, "rmsM": 3.144002},
+    {"startNs": 95759368487957, "durationNs": 2714972639, "peakM": 35.650642, "rmsM": 5.578531},
+    {"startNs": 95765066946184, "durationNs": 328183702, "peakM": 32.917297, "rmsM": 10.063556},
+    {"startNs": 95766240452217, "durationNs": 238679433, "peakM": 9.051542, "rmsM": 3.7241957},
+    {"startNs": 95768358735435, "durationNs": 198900050, "peakM": 10.087226, "rmsM": 4.479206},
+    {"startNs": 95774882670899, "durationNs": 169065392, "peakM": 6.495755, "rmsM": 2.8849545},
+    {"startNs": 95776692665963, "durationNs": 407746992, "peakM": 9.101024, "rmsM": 2.3993716},
+    {"startNs": 95782361360549, "durationNs": 338132631, "peakM": 8.117707, "rmsM": 3.3561678},
+    {"startNs": 95811450883619, "durationNs": 596715135, "peakM": 23.284386, "rmsM": 5.5654674}
+  ],
+  "patches": [
+    {"startNs": 95749761655033, "endNs": 95751283233453, "lengthM": 9.351472, "segmentCount": 1, "peakM": 15.434892, "maxD": 2.7135255, "trigger": "LENGTH"},
+    {"startNs": 95759368487957, "endNs": 95762083460596, "lengthM": 13.731765, "segmentCount": 1, "peakM": 35.650642, "maxD": 4.690688, "trigger": "LENGTH"},
+    {"startNs": 95782361360549, "endNs": 95783316087362, "lengthM": 3.0638776, "segmentCount": 2, "peakM": 8.117707, "maxD": 1.8044751, "trigger": "CLUSTER"}
+  ]
+}
