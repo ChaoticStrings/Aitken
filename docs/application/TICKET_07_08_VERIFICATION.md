@@ -1,5 +1,8 @@
 # Tickets 07 & 08 — ClassifierConfigLoader & BackupAgent, implementation notes
 
+Date 2026-08-28 · added in `7302a26` (no base recorded) · scope: tickets 07–08, `ClassifierConfigLoader` and `BackupAgent`
+· record: true when written, not updated since
+
 ## ClassifierConfigLoader (07)
 
 **Scope decision, made deliberately:** the config's internal structure

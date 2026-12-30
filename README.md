@@ -18,8 +18,9 @@ unresolved.
    │  Luna   │ ───▶ │ Aitken  │ ───▶ │  Crater  │ ───▶ │ Artemis  │
    │ detect  │      │classify │      │aggregate │      │   act    │
    └─────────┘      └─────────┘      └──────────┘      └──────────┘
-      built,          being            not yet            not yet
-   being tuned       explored           started            started
+      built;           being             not yet            not yet
+  new detector        explored           started            started
+  being designed
 ```
 
 Each stage answers a different question, and each is deliberately kept as its own
@@ -51,74 +52,68 @@ record of what the road did, without losing information a later stage might need
 
 ### How a ride becomes a segment
 
+This is the current detector, v2. A new road-surface detector is being designed to replace
+it; [`docs/detector/`](docs/detector/README.md) has the details and the way back.
+
 ```text
- accelerometer + gyroscope samples (~100+ Hz)
+ accelerometer + gyroscope samples (~100 Hz)
               │
               ▼
     GravityEstimator          — a slow-moving low-pass estimate of "which way
               │                  is down," so results don't depend on exactly
               ▼                  how the phone is mounted
      Verticalizer              — projects the raw 3-axis reading onto that
-              │                  direction → one signed "vertical" number
-      ┌───────┴────────┐
-      ▼                ▼
- short window      long window     — rolling standard deviation, ~200ms and
- (~200 ms)          (~30 s)          ~30s respectively; either one crossing
-      └───────┬────────┘             its own threshold counts as "signal"
+              │                  direction → one signed "vertical" number, m/s²
               ▼
-       SegmentDetector          — hysteresis state machine (below)
-              │
-              ▼
-   closed segment: peak M, RMS M, duration D
+   NoiseFloorCalibrator        — first seconds of the ride, only while moving
+              │                  straight: measures this road's noise and sets
+              │                  M (segment threshold) and D (roughness threshold)
+      ┌───────┴─────────┐
+      ▼                 ▼
+ SegmentDetector    RoughPatchTracker
+ one disturbance:   a stretch of rough road,
+ peak M, RMS M,     measured by distance
+ duration           travelled (patches.csv)
 ```
 
-A **segment** is the atomic thing Aitken measures: one continuous disturbance in
-that vertical signal, with no assumption about how long it should last. A
-fifty-millisecond pothole and a twenty-minute stretch of broken road are both just
-segments — one short, one long.
+A **segment** is the atomic thing Luna measures: one continuous disturbance in that vertical
+signal, with no assumption about how long it should last. A **rough patch** is a stretch of
+road that keeps being rough: two or more segments close together, or roughness that runs on
+for at least a set distance (2.5 m by default).
 
 ### Why the detector has no fixed event length
 
-The detector is a small state machine, not a fixed-width event window. It opens a
-segment when either rolling window reads above its calibrated threshold, and keeps
-it open as long as either one still does — the long window is what lets a brief
-smooth patch in the middle of a genuinely rough stretch not prematurely end the
-segment, since it still remembers the recent roughness even when the short window
-alone would momentarily read "quiet":
+The segment detector is a small state machine, not a fixed-width event window. It opens at
+the very sample whose distance from resting gravity reaches the calibrated threshold M, and
+stays open until the signal has stayed below M for half a second, because a real impact
+rings back and forth through the threshold and one quiet sample doesn't mean it's over:
 
 ```kotlin
-fun push(timestampNs: Long, verticalM: Float, turning: Boolean): ClosedSegment? {
-    val shortStd = shortWindow.push(verticalM).std
-    val longStd = longWindow.push(verticalM).std
-    val anySignal = shortStd >= shortStdThreshold || longStd >= longStdThreshold
-
-    return when (phase) {
-        IDLE -> { if (anySignal && !turning) open(timestampNs, verticalM); null }
-        OPEN -> {
-            if (anySignal) { accumulate(verticalM); null }
-            else if (quietFor >= endQuietMs) close() else null
-        }
-    }
+val deviation = abs(vertical - 9.81f)          // m/s² away from resting gravity
+val breach = deviation >= mThreshold
+when (phase) {
+    IDLE -> if (breach && !turning) open(timestampNs)
+    OPEN -> if (breach) extend(timestampNs)
+            else if (quietMs >= endQuietMs) close()  // 500 ms of quiet; duration ends at the last breach
 }
 ```
 
-`turning` suppresses a *new* segment from starting (a hard turn produces lateral
-forces that look like signal but aren't a road feature) but never cuts an
-already-open one short. Peak and RMS magnitude are measured as **deviation from
-resting gravity**, not raw magnitude — an earlier version tracked
-`abs(vertical)` directly, which quietly favored an ordinary positive spike over a
-genuinely larger negative-side swing (a sample that dips well below zero can have
-a smaller *raw* magnitude than an average positive one, even though its actual
-distance from gravity is the bigger event). Fixing that changed peak-severity
-attribution on roughly a quarter of segments in real ride data — a good example of
-why this project leans so heavily on riding the actual app over reasoning about it
-on paper.
+`turning` stops a *new* segment from starting (a hard turn produces lateral forces that look
+like signal but aren't a road feature) but never cuts an already-open one short.
 
-Both thresholds themselves come from a short quiet-road calibration pass at the
-start of every session (`NoiseFloorCalibrator`), not a hand-picked constant — a
-number tuned for one phone mount, vehicle, and road surface doesn't transfer to
-another, and a bad guess would quietly skew which bumps count as signal across the
-whole dataset.
+Severity is measured as **deviation from resting gravity**, not raw magnitude. An earlier
+version tracked `abs(vertical)` directly, which quietly favoured an ordinary positive spike
+over a genuinely larger dip (a sample well below zero can have a smaller *raw* magnitude than
+an average positive one, even though its distance from gravity is the bigger event). Fixing
+that changed peak-severity attribution on roughly a quarter of segments in real ride data: a
+good example of why this project leans so heavily on riding the actual app over reasoning
+about it on paper.
+
+The thresholds come from that calibration pass at the start of every session, not a
+hand-picked constant: a number tuned for one phone mount, vehicle and road surface doesn't
+transfer to another. An earlier detector triggered on a rolling standard deviation over a
+30-second window instead, which is how single "segments" of over five minutes came about;
+sustained roughness is now the rough-patch tracker's job.
 
 ### Tagging without taking your hands off the bars
 
@@ -157,7 +152,7 @@ reconcile, in case the lookback window genuinely missed something.
 
 ### What gets recorded
 
-Every session writes five files, each independently versioned so the format can
+Every session writes six files, each independently versioned so the format can
 change over time without breaking older sessions:
 
 | File | Contents |
@@ -166,6 +161,7 @@ change over time without breaking older sessions:
 | `gps.csv` | Lat/long, speed, and accuracy, as fixes arrive |
 | `segments.csv` | Every closed segment: start time, duration, peak M, RMS M, speed at close |
 | `labels.csv` | Every tag: kind (point / range start / range end), which segment it matched (if any), and how late the tap was |
+| `patches.csv` | Every rough patch: when it started and ended, its length in metres, how many segments it holds, its peak M and D, and what made it count (a cluster of segments, its length, or roughness alone) |
 | `config.json` | The exact detection parameters and calibrated thresholds active for that session, written once calibration completes |
 
 That last file matters more than its size suggests. Before it existed, a session
@@ -421,7 +417,7 @@ Aitken/
 ## Status
 
 Solo, early-stage, and moving as real ride data comes in rather than on a fixed
-plan. Luna's pipeline works and is being tuned; Aitken is active research with no
+plan. Luna's pipeline works, and a new detector is being designed for it; Aitken is active research with no
 model chosen yet; Crater and Artemis are design constraints on paper, not code.
 Not looking for contributors, issues, or stars right now — this is here so the
 project is documented as it goes, not as a pitch for help with it yet.

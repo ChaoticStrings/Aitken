@@ -1,5 +1,8 @@
 # Prototype Workbench: Atlas (multi-session map) — Verification
 
+Date 2026-10-20 · added in `7a0f27b` (no base recorded) · scope: Atlas, the multi-session map mode of `Prototype/workbench.html`
+· record: true when written, not updated since
+
 Scope: `Prototype/workbench.html` only (the single-file prototype, **not** the `workbench/`
 TypeScript project). Review mode is untouched; Atlas is an additive second mode behind a
 `REVIEW | ATLAS` switch in the existing toolbar.

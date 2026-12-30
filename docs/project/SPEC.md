@@ -3,6 +3,11 @@ Labels: ready-for-agent
 
 # Luna — Aitken Recording Pipeline + Workbench
 
+> **Read this first (2026-12-30).** This spec was written before tickets 20–29 and is kept as
+> written. Where the build went another way, a **Changed** note sits under that section and
+> points to what is true now. It is not rewritten because the new detector will change these
+> sections again. The code, and the notes these point to, win.
+
 ## Problem Statement
 
 Vision wants to know which roads near them are actually dangerous to ride a scooter
@@ -25,6 +30,11 @@ and tag new segments itself, shrinking the manual burden toward zero. A companio
 HTML Workbench lets Vision review, correct, and export session data; a Google Colab
 notebook turns accumulated sessions into calibrated M/D-scale boundaries and
 classifier parameters that flow back into Aitken, closing the loop.
+
+> **Changed.** Auto-tagging isn't built: it is a future scope that waits for a detector the
+> owner is satisfied with (its tickets 09 and 13 were dropped on 2026-12-30). The Workbench was
+> built as the single-file Prototype ([`../workbench/`](../workbench/README.md)). The Colab
+> notebook doesn't exist.
 
 ## User Stories
 
@@ -132,11 +142,22 @@ state OPEN:
       unless duration < minSegmentDurationMs, in which case discard silently
 ```
 
+> **Changed (ticket 28, detector v2).** The trigger is amplitude, not rolling statistics: a
+> segment opens when `abs(vertical − 9.81)` reaches the calibrated threshold M and closes after
+> 500 ms below it. There are no short and long windows; a long rough stretch is now a **rough
+> patch** (`RoughPatchTracker`, ticket 29), measured by distance travelled. RMS counts every
+> sample from the first breach to the last, lulls included. Calibration is motion-gated
+> (ticket 29). See [`../detector/`](../detector/README.md).
+
 **`SessionRecorder`** (new, deep module) — owns writes to all four session files
 (sensor, gps, segments, labels) behind one interface, centralizing crash-safe
 incremental flush so that guarantee lives in exactly one place. Each file carries
 its own `schema_version`, versioned independently since the four evolve at
 different rates.
+
+> **Changed.** Five files now: `patches.csv` was added for rough patches (ticket 29). A
+> `config.json` beside them records the settings and calibrated thresholds each session ran
+> with, written once.
 
 **`TagMatcher`** (new) — matches a manual tap to a segment via backward lookback
 (`tagLookbackMs`, default ~8s, `[CALIBRATE]`): checks the currently-open segment
@@ -148,6 +169,8 @@ logged, not dropped, and surfaced in the Workbench for reconciliation.
 segment, producing an auto-tag with a confidence score. Below a confidence
 threshold (`[CALIBRATE]`), the segment is flagged for review instead of
 auto-accepted.
+
+> **Changed.** Not built. Auto-tagging is a future scope (see the Solution note).
 
 **`GpsProvider`** (new, seam) — wraps `FusedLocationProviderClient` behind our own
 interface. A real second adapter exists (Play-Services-free devices), so this is
@@ -166,6 +189,9 @@ behavior and was deliberately avoided.
 synchronously, never blocking; `checkForUpdate()` polls the SAF folder
 opportunistically and never gates a recording session on network/sync
 availability.
+
+> **Changed.** Built as described, and called when recording starts, but nothing reads the
+> config yet: it waits for auto-tagging.
 
 **`BackupAgent`** — `enqueueBackup(sessionPath)` copies a closed session bundle to
 the SAF folder, best-effort, decoupled from the primary write path.
@@ -203,11 +229,22 @@ the corrected bundle for Colab). `VerificationHarness` (Node.js, differential-re
 pattern reused from Prototype 1's `verify_pipeline.js`) is deferred until
 `SegmentDetector` exists and produces real output to verify against.
 
+> **Changed.** None of these modules exist as such. The Workbench is one HTML file,
+> `Prototype/workbench.html`, with Review and Atlas modes; its sections are mapped in
+> [`../workbench/README.md`](../workbench/README.md). The verification harness became an
+> independent Python replay (`tools/replay/`) and three parity checks against one golden file
+> ([`../detector/`](../detector/README.md)).
+
 **Front-end**: Aitken's session screen adapts Prototype 1's `DebugScreen` directly
 (waveform canvas, tap buttons, session toggle — already proven on-device) rather
 than a redesign, extended with a range-tag toggle distinct from the point-tap
 buttons, and a confidence indicator left visibly present but unwired until
 `ClassifierRunner` exists.
+
+> **Changed.** Ticket 20 added `MainActivity` and the runtime permissions. Later tickets
+> reworked the screen: a live M/D graph, calibration presets, and the sensor readout of
+> ticket 28. The unwired confidence indicator was removed on 2026-12-30, and the screen was
+> split into parts in cleanup slice S3. See [`app/CLAUDE.md`](../../app/CLAUDE.md).
 
 **Stack** (ratified in T1, full alternatives-and-why-not writeup there): Kotlin +
 Jetpack Compose for Aitken; HTML/JS + a Node.js verification harness for the
@@ -234,6 +271,10 @@ Workbench; Python + Google Colab for the calibration/ML notebook.
   names, e.g. `stopping the session while a segment is open force-closes it
   instead of silently dropping it`.
 
+> **Changed.** The tests live under `app/src/test/java/com/aitken/`. `ClassifierRunner` wasn't
+> built. Synthetic tests missed the two worst bugs, which riding the app and replaying real
+> data found, so detection is also checked on a real trimmed ride (`DetectorParityTest`).
+
 ## Out of Scope
 
 - Room DB, map rendering, community aggregation, civic-export formats —
@@ -245,6 +286,7 @@ Workbench; Python + Google Colab for the calibration/ML notebook.
 - Schema-migration strategy for old sessions when `schema_version` bumps —
   premature with only one version in existence.
 - `VerificationHarness` build-out — waits on `SegmentDetector` existing.
+  *(Changed: replaced by `tools/replay/` and the parity checks.)*
 - Publishing/Play Store concerns (background-location "minimum scope" review) —
   Crater/Artemis-maturity; Aitken isn't published.
 

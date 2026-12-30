@@ -100,10 +100,13 @@ Note: [`CLEANUP_S5.md`](CLEANUP_S5.md).
 - [x] Every Atlas banner says what its section holds; the block's layout map is complete.
 - [x] `datasets.md` rewritten top-down; every pack number re-run on the real data.
 
-### S6 · Docs tell the truth
+### S6 · Docs tell the truth (done 2026-12-30)
 Mark the `SPEC.md` sections that tickets 20–29 changed instead of rewriting them (the new
 detector will change them again). Trim the root README's "In this repo" tree, and give the
 verification notes a consistent header (date, base commit, scope).
+Note: [`CLEANUP_S6.md`](CLEANUP_S6.md).
+- [x] Ten **Changed** notes in `SPEC.md`; the README's detector section describes v2.
+- [x] One header on every verification note; the convention is in `docs/README.md`.
 
 ## Acceptance checks (run at the end of every slice)
 

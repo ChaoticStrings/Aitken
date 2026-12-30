@@ -1,5 +1,8 @@
 # Ticket 04 — SegmentDetector, implementation notes
 
+Date 2026-08-28 · added in `ad12bcf` (no base recorded) · scope: ticket 04, the first `SegmentDetector` (rolling-std trigger)
+· record: true when written, not updated since
+
 ## On the "ten enumerated edge cases"
 The docs available to me (SPEC.md, T5) reference "ten edge cases enumerated"
 from the original grilling session but don't reproduce the literal list —
