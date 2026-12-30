@@ -22,7 +22,9 @@ class GravityEstimatorTest {
 
     @Test
     fun `later samples move the estimate by one tenth of the difference`() {
-        val g = GravityEstimator(alpha = 0.9f)
+        // Default alpha on purpose: 0.90 (about a 0.1 s time constant at 100 Hz) is what
+        // LongitudinalMotionWatcher's reasoning and the detector parity golden file assume.
+        val g = GravityEstimator()
         g.update(floatArrayOf(0f, 0f, 10f))
         // 0.9 * 10 + 0.1 * 0 = 9.0 on z; 0.9 * 0 + 0.1 * 10 = 1.0 on x
         assertArrayEquals(floatArrayOf(1f, 0f, 9f), g.update(floatArrayOf(10f, 0f, 0f)), eps)
