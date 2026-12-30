@@ -15,7 +15,7 @@ finished against assumptions that the next layer breaks. Only the mechanical swe
 hygiene) are horizontal, because doing them slice by slice would multiply merge conflicts.
 
 Each slice gets its own branch, its own commits (a move and an edit never share a commit),
-all four test suites green, and a note in `docs/verification/CLEANUP_Sn.md`.
+every test suite green (Android, Atlas, Datasets, replay), and a note in `docs/verification/CLEANUP_Sn.md`.
 
 ## Done: foundation (2026-12-30, branch `claude/project-thread-tvxj71`)
 
@@ -38,15 +38,19 @@ all four test suites green, and a note in `docs/verification/CLEANUP_Sn.md`.
 
 ## Slices
 
-### S1 · One detector, proven equal everywhere (do this first)
+### S1 · One detector, proven equal everywhere (done 2026-12-30, branch `claude/project-thread-k8j9m0`)
 The detector math exists in three places: Kotlin (`app/…/segment`, `…/dsp`), the Prototype's
-`DSP MIRROR`, and `tools/replay/detector_v2_replay.py`. Nothing proves they agree.
-- [ ] A JVM test runs the real Kotlin pipeline on `fixtures/session_trimmed_90s` and writes a golden
-  `expected/` file (segments, peaks, calibrated thresholds). Kotlin is the reference.
-- [ ] The Prototype (one Atlas-suite check) and the Python replay are each compared with that file.
-- [ ] Restore the four DSP unit tests (`GravityEstimator`, `Verticalizer`, `JerkFilter`,
+`DSP MIRROR`, and `tools/replay/detector_v2_replay.py`. Note: `docs/verification/CLEANUP_S1.md`.
+- [x] A JVM test runs the real Kotlin pipeline on `fixtures/session_trimmed_90s` and writes a golden
+  `expected/detector.json` (calibration, segments, rough patches). Kotlin is the reference.
+- [x] The Prototype (Atlas suite 12) and the Python replay are each compared with that file. The
+  Prototype's simulation turned out to be the pre-ticket-28 detector and was ported to v2.
+- [x] Restore the four DSP unit tests (`GravityEstimator`, `Verticalizer`, `JerkFilter`,
   `RollingStats`). `TICKET_01_VERIFICATION.md` says they were ported, but they never reached the repo.
-- **Done when** changing one constant in Kotlin turns the parity checks red.
+- [x] **Done when** changing one constant in Kotlin turns the parity checks red: verified with
+  `NoiseFloorCalibrator.settleMs`.
+- Follow-up, not in S1: a synthetic fixture that exercises what the real ride doesn't (a turn
+  during calibration, a GPS gap, a session shorter than calibration).
 
 ### S2 · Detection core readable (`segment/`, `dsp/`, `tagging/`)
 KDoc on every public type, written to the comment standard in `CLAUDE.md` (why, units, edge
@@ -75,7 +79,7 @@ tree, and give the verification notes a consistent header (date, base commit, sc
 
 1. A fresh agent session, given only `CLAUDE.md`, can say where the detector lives, how to run
    every test suite, and which data must never be committed, without searching.
-2. All three suites (Android, Atlas, Datasets) pass from a clean clone with the commands in `CLAUDE.md`.
+2. All suites (Android, Atlas, Datasets, replay) pass from a clean clone with the commands in `CLAUDE.md`.
 3. `git grep` finds no space-containing doc paths and no hardcoded keys.
 4. Every public Kotlin type in the slice has a KDoc that says *why*, not only *what*.
 5. The slice's docs and its code agree (spot-check three claims).
