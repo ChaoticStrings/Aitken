@@ -92,10 +92,13 @@ Note: [`CLEANUP_S4.md`](CLEANUP_S4.md).
 - [x] Every Review banner says what its section holds; metrics moved out of `DSP MIRROR`.
 - [x] The section map lists every banner; suite 13 keeps it that way.
 
-### S5 · Atlas and Datasets
+### S5 · Atlas and Datasets (done 2026-12-30)
 Do the same for the Atlas `<script>` block. Rework `docs/data/datasets.md` so it reads top-down for
 someone who has never seen the feasibility project (the owner called the current state "an
 abomination"), and check it against `SOURCE_REGISTER.md` and `DATA_LEDGER.md`.
+Note: [`CLEANUP_S5.md`](CLEANUP_S5.md).
+- [x] Every Atlas banner says what its section holds; the block's layout map is complete.
+- [x] `datasets.md` rewritten top-down; every pack number re-run on the real data.
 
 ### S6 · Docs tell the truth
 Mark the `SPEC.md` sections that tickets 20–29 changed instead of rewriting them (the new
