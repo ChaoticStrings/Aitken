@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -313,36 +312,5 @@ fun SettingsScreen(onBack: () -> Unit, onOpenStorageGrant: () -> Unit) {
                 Text("BACK", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
-    }
-}
-
-@Composable
-private fun BigSlider(
-    label: String,
-    help: String,
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    valueLabel: String
-) {
-    Column {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(valueLabel, color = Color(0xFF4FC3F7), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(help, color = Color(0xFF90A4AE), fontSize = 13.sp)
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
-            colors = SliderDefaults.colors(
-                thumbColor = Color(0xFF4FC3F7),
-                activeTrackColor = Color(0xFF4FC3F7),
-                inactiveTrackColor = Color(0xFF263238)
-            ),
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        )
     }
 }
