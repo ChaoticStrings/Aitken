@@ -26,14 +26,17 @@ The project has one maintainer. The docs call the owner "Vision". The repo is **
 ```bash
 # Android: needs JDK 17+ to launch Gradle (it provisions JDK 25 for its daemon) and
 # ANDROID_HOME (or local.properties). Machine-specific paths: CLAUDE.local.md.
-./gradlew testDebugUnitTest            # ~110 JVM tests, no device
+./gradlew testDebugUnitTest            # ~130 JVM tests, no device
 ./gradlew :app:assembleDebug
 
-# Prototype browser suites (10, plus opt-in 11 with ATLAS_DB=…): ~6 min, needs Chrome + python3
+# Prototype browser suites (01–10 and 12, plus opt-in 11 with ATLAS_DB=…): ~6 min, needs Chrome + python3
 cd Prototype/atlas-tests && npm ci && npm test        # or: npm test -- 02 05
 
 # Datasets
 cd Datasets && python3 -m unittest discover -s tests
+
+# Python detector replay vs the Kotlin golden file (from the repo root)
+python3 -m unittest discover -s tools/replay
 ```
 
 CI (`.github/workflows/`) runs the same suites on PRs, for the paths they cover.
@@ -71,8 +74,13 @@ reasoning lives there. Quality is judged by reading samples, not by counting com
 ## Pitfalls
 
 - **The detector exists in three copies:** Kotlin (`app/…/segment`, `…/dsp`, the reference),
-  `DSP MIRROR` in `workbench.html`, and `tools/replay/detector_v2_replay.py`. Nothing proves they
-  agree yet (roadmap slice S1). If you change one, change the others, or say clearly that you didn't.
+  `DSP MIRROR` in `workbench.html`, and `tools/replay/detector_v2_replay.py`. Three parity checks
+  hold them together through one golden file, `fixtures/session_trimmed_90s/expected/detector.json`:
+  `DetectorParityTest` (JVM), `tools/replay/test_parity.py` and Atlas suite 12. Changing detection
+  on purpose: regenerate the file with
+  `./gradlew testDebugUnitTest -PupdateDetectorGolden=true --tests '*DetectorParityTest*'`, then make
+  the other two copies pass again. Rough patches are checked in Kotlin and Python only (Review
+  doesn't simulate them). See `docs/verification/CLEANUP_S1.md`.
   A fourth, stale TypeScript copy is archived in the `workbench-v2-final` tag; don't revive it.
 - **Severity is measured as deviation from gravity**, `abs(vertical − 9.81)`, not as raw
   `abs(vertical)`. Recorder V1.0 used the raw value, so Atlas rescales V1.0 peaks.

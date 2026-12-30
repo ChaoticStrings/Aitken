@@ -3,6 +3,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Shared test fixtures live at the repository root, next to app/, because the Prototype suites
+// and tools/replay read the same files.
+val fixturesDir: File = rootProject.layout.projectDirectory.dir("fixtures").asFile
+// -PupdateDetectorGolden=true rewrites fixtures/session_trimmed_90s/expected/detector.json.
+val updateDetectorGolden: String = providers.gradleProperty("updateDetectorGolden").getOrElse("false")
+
 android {
     namespace = "com.chaotic.aitken"
     compileSdk {
@@ -33,6 +39,17 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // DetectorParityTest replays the shared real-ride fixture and compares with its golden file
+    // (cleanup slice S1). Declaring the folder as an input makes Gradle rerun the test when the
+    // fixture or the golden file changes, instead of reporting it up to date.
+    testOptions {
+        unitTests.all { test ->
+            test.systemProperty("aitken.fixturesDir", fixturesDir.absolutePath)
+            test.systemProperty("aitken.updateDetectorGolden", updateDetectorGolden)
+            test.inputs.dir(fixturesDir).withPropertyName("sharedFixtures")
+        }
     }
 }
 

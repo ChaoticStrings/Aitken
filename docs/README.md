@@ -41,7 +41,9 @@ Tickets 20, 28 and 29 never got ticket files; their verification notes are the r
 [`verification/`](verification/) holds one note per finished ticket: what was built, how it
 was checked, and what was found on the way. They are the evidence trail that the commit
 history and SPEC.md point at. Naming: `TICKET_NN_VERIFICATION.md` for the Android app,
-`WORKBENCH_TICKET_NN_…` for Workbench v2, `PROTOTYPE_…` for the single-file Prototype.
+`WORKBENCH_TICKET_NN_…` for Workbench v2, `PROTOTYPE_…` for the single-file Prototype,
+`CLEANUP_Sn.md` for the cleanup slices ([`CLEANUP_S1.md`](verification/CLEANUP_S1.md): the three
+detector copies and the golden file that proves they agree).
 
 ## Elsewhere in the repo
 
@@ -51,7 +53,7 @@ history and SPEC.md point at. Naming: `TICKET_NN_VERIFICATION.md` for the Androi
 | [`../Prototype/atlas-tests/README.md`](../Prototype/atlas-tests/README.md) | Its browser test suites |
 | [`../Datasets/README.md`](../Datasets/README.md) | Contractor and road data for Atlas, and the rules for what may be committed |
 | [`../fixtures/`](../fixtures/README.md) | The trimmed real ride the test suites share |
-| [`../tools/replay/`](../tools/replay/) | Independent Python re-implementation of the detector, for forensic replay of real rides |
+| [`../tools/replay/`](../tools/replay/) | Independent Python re-implementation of the detector, for forensic replay of real rides; `test_parity.py` checks it against the Kotlin golden file |
 | [`archive/`](archive/) | Superseded artefacts kept for reference (an old patch file) |
 
 ## Known drift between SPEC.md and the code

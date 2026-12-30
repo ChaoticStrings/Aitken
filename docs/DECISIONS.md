@@ -10,6 +10,39 @@ otherwise be re-asked in a later session.
 
 ---
 
+## D-2026-12-30 · Slice S1: one detector, proven equal everywhere
+
+### Detector parity runs through one golden file that Kotlin writes · default
+`DetectorParityTest` replays `fixtures/session_trimmed_90s` through the real `RecordingPipeline`
+and compares with the committed `expected/detector.json`; the Python replay and Atlas suite 12
+compare themselves with the same file. **Why:** Kotlin is the reference, so the expected values
+must come from it, and a committed file makes a Kotlin change fail in Kotlin first (the file is
+only rewritten on purpose, with `-PupdateDetectorGolden=true`). **Rejected:** regenerating the file
+in every test run (the Kotlin check could then never fail, and with CI path filters a Kotlin-only PR
+would not run the other two); comparing Python and JavaScript with each other (two wrong copies can
+agree); compiling the Kotlin to JavaScript for the Prototype (a build step, against the single-file
+decision); merging the Python replay into shared code (it is independent on purpose, a second opinion).
+
+### Each copy runs on its own defaults and checks them against the file · default
+The golden file lists its parameters, but Python and the Prototype do not read them: they assert
+their own defaults are equal. **Why:** otherwise a default changed only in Kotlin would be copied
+silently and the checks would stay green.
+
+### What "equal" means · default
+Counts, calibration time, and every segment and patch timestamp must match to the nanosecond: a
+sample either breaches a threshold or not, so any timing gap is a logic difference. Amplitudes may
+differ by 1e-5 relative, because Kotlin computes in 32-bit floats and the other copies in doubles
+(measured gap on the fixture: 2.2e-7). **Rejected:** emulating 32-bit floats in Python and
+JavaScript, which would make both copies harder to read for no visible gain.
+
+### Review's Simulate runs detector v2 · default
+`DSP MIRROR` simulated the pre-ticket-28 detector (two rolling-std windows), so S1 ported the v2
+calibrator and segment detector into it. Old V1.x sessions now simulate with v2 too, which is the
+point of the tool (tuning today's detector), and their recorded std thresholds are still drawn.
+Rough patches are not simulated in Review (it never drew them); Kotlin and Python cover them.
+**Rejected:** keeping the old simulation beside the new one, which would leave a fourth detector
+copy that nothing checks.
+
 ## D-2026-12-30 · Cleanup session (first Claude Code session on this machine)
 
 Built on the 2026-12-29 cleanup plan, whose detailed handoff files were lost; only its summary

@@ -40,8 +40,9 @@ change**, and teach the Prototype's recorder-format registry (`B. RECORDER-FORMA
 - Test first, with JVM tests in `src/test/java/com/aitken/<package>/`. Fake only `GpsProvider`
   and `SafStorageAdapter` (and `SafFolderGrant`); everything else is tested as pure logic.
 - Units go in names or KDoc: m/s², nanoseconds (`…Ns`), metres, m/s.
-- Changing detection maths? The Prototype's `DSP MIRROR` and `tools/replay/` must change too
-  (see the root `CLAUDE.md`).
+- Changing detection maths? `DetectorParityTest` goes red. Regenerate its golden file
+  (`-PupdateDetectorGolden=true`, see the test's KDoc), then the Prototype's `DSP MIRROR` and
+  `tools/replay/` must change until their parity checks pass again (see the root `CLAUDE.md`).
 - `Tunables` are rider-adjustable and recorded into `config.json`. A new tunable needs a
   default, a settings control and a `config.json` field.
 

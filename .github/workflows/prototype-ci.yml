@@ -1,5 +1,6 @@
-# Tests the live tools: the Datasets converters (Python, stdlib only) and the
-# Prototype Workbench (Prototype/workbench.html) in real headless Chrome.
+# Tests the live tools: the Datasets converters (Python, stdlib only), the Python
+# detector replay against the Kotlin golden file, and the Prototype Workbench
+# (Prototype/workbench.html) in real headless Chrome (suite 12 is its detector parity check).
 # Same trigger rules and required-check caveat as android-ci.yml.
 name: Prototype + Datasets CI
 
@@ -10,12 +11,14 @@ on:
       - 'Prototype/**'
       - 'Datasets/**'
       - 'fixtures/**'
+      - 'tools/replay/**'
       - '.github/workflows/prototype-ci.yml'
   pull_request:
     paths:
       - 'Prototype/**'
       - 'Datasets/**'
       - 'fixtures/**'
+      - 'tools/replay/**'
       - '.github/workflows/prototype-ci.yml'
   workflow_dispatch:
 
@@ -39,6 +42,18 @@ jobs:
       - name: Unit tests
         working-directory: Datasets
         run: python -m unittest discover -s tests -v
+
+  replay:
+    name: Detector replay parity (Python vs Kotlin golden file)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Parity test
+        run: python -m unittest discover -s tools/replay -v
 
   atlas:
     name: Workbench browser suites

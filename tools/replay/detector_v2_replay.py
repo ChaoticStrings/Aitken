@@ -6,19 +6,24 @@ import os
 REPO=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
 FX=os.path.join(REPO,'fixtures','session_trimmed_90s')+'/'
 G=9.81
-def run(suppress=True, peak_factor=3.0, rough_factor=1.5, floor=0.5, window_ms=1000, patch_m=2.5, cal_ms=10000, end_quiet=500, min_seg=30):
-    rows=list(csv.DictReader(open(FX+'sensor.csv')))
+def replay(fx=FX, suppress=True, peak_factor=3.0, rough_factor=1.5, floor=0.5, window_ms=1000, patch_m=2.5, cal_ms=10000, end_quiet=500, min_seg=30, turn_yaw=1.0):
+    """Full-precision replay of one session folder: (calibration dict, segments, patches).
+    Segments are (start_ns, duration_ns, peak_m, rms_m); patches are dicts. test_parity.py compares
+    this with the Kotlin golden file fixtures/session_trimmed_90s/expected/detector.json."""
+    fx=os.path.join(fx,'')
+    with open(fx+'sensor.csv') as f: rows=list(csv.DictReader(f))
+    with open(fx+'gps.csv') as f: gps_rows=list(csv.DictReader(f))
     ns=[int(r['timestamp_sensor_ns']) for r in rows]
     acc=[(float(r['accel_x_ms2']),float(r['accel_y_ms2']),float(r['accel_z_ms2'])) for r in rows]
     gz=[(float(r['gyro_z_rads']) if r['gyro_z_rads'] else None) for r in rows]
-    gps=[(int(r['timestamp_sensor_ns']), float(r['speed_mps']) if r['speed_mps'] else None) for r in csv.DictReader(open(FX+'gps.csv'))]
+    gps=[(int(r['timestamp_sensor_ns']), float(r['speed_mps']) if r['speed_mps'] else None) for r in gps_rows]
     # vertical via the same gravity filter (alpha .9)
     g=None; vert=[]
     for (ax,ay,az) in acc:
         g=[ax,ay,az] if g is None else [0.9*g[i]+0.1*v for i,v in enumerate((ax,ay,az))]
         n=math.sqrt(sum(x*x for x in g)); vert.append((ax*g[0]+ay*g[1]+az*g[2])/n if n>1e-6 else 0.0)
     dev=[abs(v-G) for v in vert]
-    turning=[(x is not None and abs(x)>=1.0) for x in gz]
+    turning=[(x is not None and abs(x)>=turn_yaw) for x in gz]
     # ---- pass 1: gps arrival -> sensor-timeline stamps, motion intervals, odometer speed events
     events=[]  # (sample_index_after_which_fix_arrives, speed)
     gi=0; fixes=[]  # (arrival_ns = last sensor ts at arrival, speed)
@@ -32,7 +37,7 @@ def run(suppress=True, peak_factor=3.0, rough_factor=1.5, floor=0.5, window_ms=1
     mot=[]; prev=None
     for (i,at,sp) in fixes:
         if sp is not None and prev is not None and prev[1] is not None:
-            dt=(at-prev[0])/1e6
+            dt=(at-prev[0])//1_000_000   # whole ms, as Kotlin's Long division gives
             if 0<dt<=1500 and abs(sp-prev[1])/(dt/1000)>=1.0: mot.append((prev[0],at,i))
         prev=(at,sp)
     # ---- calibration (buffer + commit lag 2000ms, settle 500ms)
@@ -67,14 +72,9 @@ def run(suppress=True, peak_factor=3.0, rough_factor=1.5, floor=0.5, window_ms=1
             done_at=i; break
     mean_peak=sum(peaks)/len(peaks) if peaks else 0.0
     M=max(mean_peak*peak_factor,floor); D=max((maxr if filled else 0)*rough_factor,floor)
-    cal=dict(M=M,D=D,meanPeak=mean_peak,peaks=len(peaks),maxRough=maxr,cleanMs=clean_ns//1_000_000,elapsedMs=(ns[done_at]-first)//1_000_000)
+    cal=dict(M=M,D=D,meanPeak=mean_peak,peaks=len(peaks),maxRough=maxr,cleanMs=clean_ns//1_000_000,elapsedMs=(ns[done_at]-first)//1_000_000,firstNs=first)
     # ---- detection from sample done_at+1
     # odometer: speed fixes stamped at arrival ts; held ≤10 s
-    fx=sorted([(at,sp) for (_,at,sp) in fixes]); fxi=0; cur=None; odo=0.0; last=None; odo_arr=[]
-    for i,t in enumerate(ns):
-        while fxi<len(fx) and fx[fxi][0]<=last if last is not None else False: pass
-        odo_arr.append(0.0)
-    # simpler: sequential
     cur=None; fxi=0; odo=0.0; last=None; odo_arr=[]
     arrivals={}
     for (i,at,sp) in fixes: arrivals.setdefault(i,[]).append((at,sp))
@@ -120,7 +120,7 @@ def run(suppress=True, peak_factor=3.0, rough_factor=1.5, floor=0.5, window_ms=1
         dact = r is not None and r>=D
         if suppress:
             if breach: lastb=t
-            if lastb is not None and (t-lastb)/1e6<=window_ms: dact=False
+            if lastb is not None and (t-lastb)//1_000_000<=window_ms: dact=False   # whole ms, as in Kotlin
         isrough=breach or dact
         held = openstart is not None and openstart==clast
         if active and not held and odo_arr[i]-cend>patch_m: fin()
@@ -136,6 +136,12 @@ def run(suppress=True, peak_factor=3.0, rough_factor=1.5, floor=0.5, window_ms=1
                 elif length>=patch_m: reg=True; ctrig='ROUGHNESS' if ccount==0 else 'LENGTH'
     if phase and (ls-st)/1e6>=min_seg: segs.append((st,ls-st,pk,math.sqrt(ssq_sig/n_sig)))
     fin()
+    return cal,segs,patches
+
+def run(**params):
+    """The rounded, human-readable summary the command line prints."""
+    cal,segs,patches=replay(**params)
+    ns=[cal['firstNs']]
     return cal,[(round((s[0]-ns[0])/1e9,2),round(s[1]/1e6),round(s[2],2),round(s[3],2)) for s in segs],[(round((p['start']-ns[0])/1e9,2),round((p['end']-ns[0])/1e9,2),round(p['len'],1),p['segs'],round(p['peak'],1),round(p['maxD'],2),p['trig']) for p in patches]
 if __name__=='__main__':
     pf=float(sys.argv[1]) if len(sys.argv)>1 else 3.0   # Detection sensitivity (stdFactor)
