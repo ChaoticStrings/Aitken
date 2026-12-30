@@ -4,7 +4,7 @@ import csv, math, sys
 from collections import deque
 import os
 REPO=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
-FX=os.path.join(REPO,'workbench','test','fixtures','session_trimmed_90s')+'/'
+FX=os.path.join(REPO,'fixtures','session_trimmed_90s')+'/'
 G=9.81
 def run(suppress=True, peak_factor=3.0, rough_factor=1.5, floor=0.5, window_ms=1000, patch_m=2.5, cal_ms=10000, end_quiet=500, min_seg=30):
     rows=list(csv.DictReader(open(FX+'sensor.csv')))

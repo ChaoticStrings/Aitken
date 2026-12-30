@@ -321,9 +321,9 @@ drag-and-drop, some storage APIs) don't behave consistently under `file://`.
 
 A more structured rewrite — TypeScript, a real component tree, a proper
 undo/redo journal instead of a snapshot stack — is being scaffolded separately in
-`workbench/`. It stopped at its third ticket (import, parsing and a detector mirror),
-isn't what session review runs on, and is likely to be archived. The file above is
-the real tool; [`Prototype/README.md`](Prototype/README.md) maps its sections.
+`workbench/`, but it stopped at its third ticket and was archived in December 2026
+(the `workbench-v2-final` tag; its plan stays in `docs/plans/`). The file above is the
+real tool; [`Prototype/README.md`](Prototype/README.md) maps its sections.
 
 ---
 
@@ -414,7 +414,7 @@ Aitken/
 ├── Prototype/        workbench.html — the single-file review tool, plus its browser tests
 ├── Datasets/         contractor and road data tooling that feeds Atlas (generated packs are never committed)
 ├── tools/replay/     an independent Python replay of the detector, for checking real rides
-├── workbench/        a paused TypeScript rewrite of the review tool (likely to be archived)
+├── fixtures/         the one trimmed real ride every test suite shares
 └── docs/             spec, design records, tickets and verification notes — start at docs/README.md
 ```
 

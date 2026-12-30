@@ -27,14 +27,11 @@ all four test suites green, and a note in `docs/verification/CLEANUP_Sn.md`.
 - [x] Took the CARTO key out of source (user-supplied, tested)
 - [x] CI now covers the Prototype and Datasets, with duplicate runs removed
 - [x] `CLAUDE.md` (root plus per-area), `DECISIONS.md`, this roadmap
+- [x] Workbench v2 archived (owner confirmed): tag `workbench-v2-final`, real-ride fixture moved
+  to `fixtures/`, `workbench/` and its CI removed; plan and tickets kept as a design record
 
 ## Waiting on the owner
 
-- [ ] **Workbench v2**: tag `workbench-v2-final`, move `workbench/test/fixtures/` to a shared
-  `fixtures/` folder (and update `gen-fixtures.mjs`, `tools/replay`, `.gitignore`, CI paths),
-  then remove `workbench/` and `workbench-ci.yml`. Keep `docs/plans/WORKBENCH_PLAN.md` and its
-  tickets as a design record.
-- [ ] **History purge** of the logcat and the old CARTO key (`git filter-repo`, then force-push), only on an explicit yes.
 - [ ] **Licence**, then a short "Contributing" section in the README.
 - [ ] **Phone details** (daily device? where its sessions live?) before any on-device work.
 - [ ] Open PR #3 (`genspark_ai_developer`, an Atlas A–Z scroll fix): merge or close.
@@ -42,11 +39,9 @@ all four test suites green, and a note in `docs/verification/CLEANUP_Sn.md`.
 ## Slices
 
 ### S1 · One detector, proven equal everywhere (do this first)
-The detector math exists in four places: Kotlin (`app/…/segment`, `…/dsp`), the Prototype's
-`DSP MIRROR`, `tools/replay/detector_v2_replay.py`, and the TypeScript copy in `workbench/`.
-The TypeScript copy predates the ticket 28–29 rebase, so it is already stale. Nothing proves the
-others agree.
-- [ ] A JVM test runs the real Kotlin pipeline on the trimmed 90 s ride and writes a golden
+The detector math exists in three places: Kotlin (`app/…/segment`, `…/dsp`), the Prototype's
+`DSP MIRROR`, and `tools/replay/detector_v2_replay.py`. Nothing proves they agree.
+- [ ] A JVM test runs the real Kotlin pipeline on `fixtures/session_trimmed_90s` and writes a golden
   `expected/` file (segments, peaks, calibrated thresholds). Kotlin is the reference.
 - [ ] The Prototype (one Atlas-suite check) and the Python replay are each compared with that file.
 - [ ] Restore the four DSP unit tests (`GravityEstimator`, `Verticalizer`, `JerkFilter`,
@@ -80,7 +75,7 @@ tree, and give the verification notes a consistent header (date, base commit, sc
 
 1. A fresh agent session, given only `CLAUDE.md`, can say where the detector lives, how to run
    every test suite, and which data must never be committed, without searching.
-2. All four suites pass from a clean clone with the commands in `CLAUDE.md`.
+2. All three suites (Android, Atlas, Datasets) pass from a clean clone with the commands in `CLAUDE.md`.
 3. `git grep` finds no space-containing doc paths and no hardcoded keys.
 4. Every public Kotlin type in the slice has a KDoc that says *why*, not only *what*.
 5. The slice's docs and its code agree (spot-check three claims).

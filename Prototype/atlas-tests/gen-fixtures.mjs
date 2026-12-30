@@ -1,7 +1,7 @@
 // Generates test fixtures for Atlas. Everything "city" below is FICTIONAL test data.
 import fs from 'fs'; import path from 'path'; import JSZip from 'jszip'; import { fileURLToPath } from 'url';
 const HERE=path.dirname(fileURLToPath(import.meta.url));
-const REPO=path.join(HERE,'../../workbench/test/fixtures');      // the real trimmed V1.1 ride that is already in the repo
+const REPO=path.join(HERE,'../../fixtures');      // the real trimmed V1.1 ride that is already in the repo
 const OUT=path.join(HERE,'zips'); fs.rmSync(OUT,{recursive:true,force:true}); fs.mkdirSync(OUT,{recursive:true});
 const real=(n)=>fs.readFileSync(path.join(REPO,'session_trimmed_90s',n),'utf8');
 const G=9.81;

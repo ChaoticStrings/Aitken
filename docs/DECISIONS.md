@@ -51,21 +51,28 @@ review actually runs on had no CI, while every docs edit triggered an APK build 
 **Caveat:** path filters are safe only because no branch protection exists. If a check becomes
 required, drop its filters.
 
-### Git history is left alone · default, owner asked
-**Why:** the commit history is the TDD and verification record that the docs cite. **Open:** the
-logcat removed from the tree (it contained the test phone's serial number) and the old CARTO key
-are still in history. If they are purged, use `git filter-repo` on those two items only, then
-force-push. That needs the owner's explicit yes.
+### Workbench v2 archived · confirmed
+The owner said "Yes, remove from main" on 2026-12-30. The code is kept in the annotated tag
+`workbench-v2-final` (commit `795c9d0`). `docs/plans/WORKBENCH_PLAN.md` and
+`docs/tickets/workbench-v2/` stay as a design record. The real-ride fixture moved to `fixtures/`
+first, because the Atlas suites and the replay depend on it. **Why:** the single-file Prototype
+overtook the rewrite. Keeping two review tools meant keeping two detector mirrors. **Rejected:**
+deleting it without a tag, which would lose a cheap restore path; keeping it on `main` as
+"paused", which keeps paying for CI and confuses newcomers.
+Restore with `git checkout workbench-v2-final -- workbench`.
+
+### Git history is left alone · confirmed
+The owner confirmed "Default is fine" on 2026-12-30. **Why:** the commit history is the TDD and
+verification record that the docs cite. The logcat removed from the tree (it held the test
+phone's serial number) and the old CARTO key therefore remain in old commits. If that ever has
+to change, use `git filter-repo` on those two items only, then force-push, and only with the
+owner's explicit yes.
 
 ### Agents push branches; the owner merges · default
 Agents work on a branch and never push to `main`. Whether agents also open PRs is the owner's
 call each time.
 
 ### Pending owner answers
-- **Workbench v2 (`workbench/`)**: archive it with a tag and remove it from `main`? The owner said
-  on 2026-12-29 that it is "more legacy than the prototype". Its real-ride fixture must move to a
-  shared `fixtures/` folder first, because the Atlas tests, the Python replay and `.gitignore`
-  depend on it.
 - **Licence**: the repo has none, so nobody can legally contribute yet.
 - **USB phone**: is it the daily device, and where do its session folders live? This must be
   answered before any agent installs a build on it.

@@ -9,13 +9,13 @@ on:
     paths:
       - 'Prototype/**'
       - 'Datasets/**'
-      - 'workbench/test/fixtures/**'
+      - 'fixtures/**'
       - '.github/workflows/prototype-ci.yml'
   pull_request:
     paths:
       - 'Prototype/**'
       - 'Datasets/**'
-      - 'workbench/test/fixtures/**'
+      - 'fixtures/**'
       - '.github/workflows/prototype-ci.yml'
   workflow_dispatch:
 

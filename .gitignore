@@ -44,10 +44,14 @@ __pycache__/
 session_*.zip
 session_*/
 # ...except the deliberately trimmed test fixtures
-!/workbench/test/fixtures/
-!/workbench/test/fixtures/**
+!/fixtures/
+!/fixtures/**
 
 # ---- IDE and log noise (not needed on the repo page) ------------------------------
 /.idea/
 *.logcat
 *.log
+
+# ---- Claude Code: personal, machine-specific notes ------------------------------
+CLAUDE.local.md
+.claude/settings.local.json

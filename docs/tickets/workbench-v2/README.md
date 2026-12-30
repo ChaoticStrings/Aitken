@@ -1,5 +1,9 @@
 # Workbench v2 — ticket set
 
+> **Archived 2026-12-30.** Tickets 01–03 were built. The code is in the `workbench-v2-final`
+> tag (`git checkout workbench-v2-final -- workbench`). The single-file
+> `Prototype/workbench.html` is the review tool. These tickets are kept as a design record.
+
 Local-markdown tracker. Source of truth for *what* and *how*:
 `docs/plans/WORKBENCH_PLAN.md` (read §0 first). Each ticket file
 here is a tracer-bullet vertical slice, numbered in dependency order (blockers

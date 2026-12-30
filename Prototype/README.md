@@ -33,9 +33,8 @@ Search for the banner text (`/* ===` followed by the name) rather than line numb
 
 ## Pitfalls
 
-- **`DSP MIRROR` is one of four copies of the detector math** (Kotlin in `app/`, this file,
-  `tools/replay/detector_v2_replay.py`, and the archived TypeScript in `workbench/`). Nothing
-  yet proves they agree. If you change detection in Kotlin, change it here too and say so.
+- **`DSP MIRROR` is one of three copies of the detector math** (Kotlin in `app/`, this file,
+  `tools/replay/detector_v2_replay.py`). Nothing yet proves they agree. If you change detection in Kotlin, change it here too and say so.
 - **External services**: Leaflet and JSZip load from cdnjs, sql.js from jsDelivr (unpkg as
   fallback), tiles from OpenStreetMap and optionally CARTO. The tests stub all of them.
 - **CARTO dark needs the user's own key** (CARTO has refused keyless tiles since Sep 2026). It
