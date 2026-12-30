@@ -321,7 +321,7 @@ drag-and-drop, some storage APIs) don't behave consistently under `file://`.
 
 A TypeScript rewrite was started in December 2026 and archived after its third ticket (the
 `workbench-v2-final` tag). The file above is the real tool;
-[`Prototype/README.md`](Prototype/README.md) maps its sections.
+[`docs/workbench/README.md`](docs/workbench/README.md) maps its sections.
 
 ---
 
@@ -413,7 +413,7 @@ Aitken/
 ├── Datasets/         contractor and road data tooling that feeds Atlas (generated packs are never committed)
 ├── tools/replay/     an independent Python replay of the detector, for checking real rides
 ├── fixtures/         the one trimmed real ride every test suite shares
-└── docs/             spec, design records, tickets and verification notes — start at docs/README.md
+└── docs/             all documentation, one folder per topic — start at docs/README.md
 ```
 
 ---

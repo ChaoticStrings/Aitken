@@ -10,7 +10,7 @@ reporting to authorities) are design-only; don't build toward them unasked.
 **Where things stand (2026-12-30):** still the Luna phase. The owner is designing a new
 road-surface detector to replace the current one (v2). Until it lands, the current detector
 stays on `main` and works; the `detector-v2-final` tag is the way back to it. Open work is in
-`docs/tickets/README.md`.
+`docs/development/tickets/README.md`.
 
 The project has one maintainer. The docs call the owner "Vision". The repo is **public**.
 
@@ -23,8 +23,8 @@ The project has one maintainer. The docs call the owner "Vision". The repo is **
 | `Prototype/atlas-tests/` | Real-Chrome test suites for the above | live |
 | `Datasets/` | Python tools that turn contractor and road data into Atlas packs | live, see `Datasets/CLAUDE.md` |
 | `tools/replay/` | Independent Python re-implementation of the detector, for forensic replay | live |
-| `fixtures/` | The one trimmed real ride that the test suites share | live, see `fixtures/README.md` |
-| `docs/` | Spec, design records, open tickets, verification notes | start at `docs/README.md` |
+| `fixtures/` | The one trimmed real ride that the test suites share | live, see `docs/data/fixtures.md` |
+| `docs/` | All documentation, one folder per topic: project, detector, application, workbench, data, development | start at `docs/README.md` |
 
 ## Commands
 
@@ -48,16 +48,19 @@ CI (`.github/workflows/`) runs the same suites on PRs, for the paths they cover.
 
 ## Rules
 
-- **Test first.** Write a failing test, then the code (`docs/spec/map.md` makes this a standing
+- **Test first.** Write a failing test, then the code (`docs/project/map.md` makes this a standing
   rule). Tests check external behaviour with small hand-traced inputs; fake only the two Android
   seams (`GpsProvider`, `SafStorageAdapter`). Synthetic tests can't catch real-waveform bugs: the
   two worst bugs so far were found by riding the app and then replaying real data.
-- **Finish every ticket or slice with a verification note** in `docs/verification/`: what you
-  built, how you checked it, and what you found. Record repo-wide choices in `docs/DECISIONS.md`
-  (with what was rejected and why). The cleanup plan is `docs/CLEANUP_ROADMAP.md`.
-- **Use the project's words**, from `docs/spec/CONTEXT.md`. Write "architecture invariant" in
+- **Finish every ticket or slice with a verification note** in the `docs/` topic folder of what
+  it verifies (detector notes under the detector's version folder, cleanup slices in
+  `docs/development/`): what you built, how you checked it, and what you found. Add it to that
+  folder's README. Record repo-wide choices in `docs/development/DECISIONS.md` (with what was
+  rejected and why). The cleanup plan is `docs/development/CLEANUP_ROADMAP.md`. Docs live only
+  under `docs/`; code folders keep a short pointer README.
+- **Use the project's words**, from `docs/project/CONTEXT.md`. Write "architecture invariant" in
   full, because a bare "invariant" means something else in the DSP code.
-- **Architecture invariants** (`docs/spec/decisions/T2-…`): only map rendering, location and
+- **Architecture invariants** (`docs/project/decisions/T2-…`): only map rendering, location and
   classifier-config loading sit behind interfaces; every session file has its own
   `schema_version`; the recording path never needs the network; session writes are incremental
   and crash-safe; no data leaves the device except to a backup folder the owner picks, or by an
@@ -85,7 +88,7 @@ reasoning lives there. Quality is judged by reading samples, not by counting com
   on purpose: regenerate the file with
   `./gradlew testDebugUnitTest -PupdateDetectorGolden=true --tests '*DetectorParityTest*'`, then make
   the other two copies pass again. Rough patches are checked in Kotlin and Python only (Review
-  doesn't simulate them). See `docs/verification/CLEANUP_S1.md`.
+  doesn't simulate them). See `docs/detector/README.md`.
   A fourth, stale TypeScript copy is archived in the `workbench-v2-final` tag; don't revive it.
 - **Severity is measured as deviation from gravity**, `abs(vertical − 9.81)`, not as raw
   `abs(vertical)`. Recorder V1.0 used the raw value, so Atlas rescales V1.0 peaks.
@@ -96,9 +99,9 @@ reasoning lives there. Quality is judged by reading samples, not by counting com
   (`com.chaotic.aitken`): any of these loses the sessions and the SAF folder grant. A debug
   keystore from a different machine makes the install fail, and the obvious fix is an uninstall,
   so stop and ask instead. Pull a backup with `adb` before any install.
-- **Ticket status lives in `docs/tickets/README.md`**, which lists open and future work only.
-  Finished tickets were deleted on 2026-12-30 (they are in the `detector-v2-final` tag); their
-  verification notes in `docs/verification/` are the record.
+- **Ticket status lives in `docs/development/tickets/README.md`**, which lists open and future
+  work only. Finished tickets were deleted on 2026-12-30 (they are in the `detector-v2-final`
+  tag); their verification notes, in the topic folders under `docs/`, are the record.
 - **Path filters in CI** are only safe because no branch protection exists. If a check becomes
   required, remove its filters, or a skipped check will block merging.
 

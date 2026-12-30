@@ -8,7 +8,7 @@ Input  : pune.geojson, blr.geojson, nh.geojson, meta.json (what scripts/build_da
          build_highways.py write; the Crater Feasibility zip ships them in public/data).
 Output : one `aitken-datasource` pack per source, plus MANIFEST.json. Drop the packs onto Atlas.
 
-Policy decisions made here, on purpose (see Datasets/README.md):
+Policy decisions made here, on purpose (see docs/data/datasets.md):
   * Contractor names are normalised (case, M/s, punctuation, Pvt/Private, Ltd/Limited) so one firm is one row in
     Atlas's Index. The most common published spelling is the display name; the others are kept per award.
   * Names that do not look like a firm are HELD by default (contractor left empty, counted in the road's props):
@@ -35,7 +35,7 @@ PROPRIETOR = re.compile(r"^(?P<person>[^()]+?)\s*\(\s*(?P<firm>[^()]+?)\s*\)\s*$
 MATCHES = {"supplied", "unique", "unlocated"}
 AWARD_KEYS = ("contractor", "ref", "work", "year", "cost", "status", "office", "note", "as_published")
 
-# Retrieval dates and licence text come from docs/DATA_LEDGER.md and the Crater Feasibility README.
+# Retrieval dates and licence text come from docs/data/DATA_LEDGER.md and the Crater Feasibility README.
 SOURCES = {
     "pune": dict(
         file="datasource_pune_osm_roads.json", name="Pune named roads (OSM baseline, no contractor data)",
@@ -43,7 +43,7 @@ SOURCES = {
         license="Geometry: OpenStreetMap contributors, ODbL 1.0 (Geofabrik India extract 2026-10-06, via the coding-parrot/pothole-reporter tiles). "
                 "Share-alike applies to derived databases.",
         notes="Baseline so a tapped Pune road shows the honest empty state: no public feed checked names a contractor for Pune roads "
-              "(see Datasets/docs/DATA_LEDGER.md, finding 1)."),
+              "(see docs/data/DATA_LEDGER.md, finding 1)."),
     "blr": dict(
         file="datasource_blr_awards.json", name="Bengaluru awarded road works (KPPP/eProc via Vonter), candidate road matches",
         retrieved="2026-10-17", url="https://github.com/Vonter/blr-tenders-bids",

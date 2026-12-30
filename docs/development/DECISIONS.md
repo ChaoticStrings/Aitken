@@ -1,7 +1,7 @@
 # Decisions log
 
 Repo-wide decisions: what was decided, why, and what was rejected. Design decisions about the
-product itself live in `spec/decisions/T1`…`T7` and the verification notes; this file covers
+product itself live in `docs/project/decisions/T1`…`T7` and the verification notes; this file covers
 how the repository and its work are run.
 
 Each entry is **confirmed** (the owner said so) or **default** (proposed by an agent and in
@@ -9,6 +9,21 @@ force until the owner says otherwise). Newest first. Add an entry whenever a cho
 otherwise be re-asked in a later session.
 
 ---
+
+## D-2026-12-30 · One docs tree, by topic
+
+### Every document lives under `docs/`, in one topic folder · confirmed (the owner asked for it)
+Folders: `project/` (glossary, spec, planning decisions), `detector/` (one subfolder per detector
+version), `application/`, `workbench/`, `data/`, `development/` (decisions, roadmap, tickets,
+cleanup notes). Each has a README that lists what is in it. Code folders keep only a short
+README or `CLAUDE.md` pointing back. A verification note goes in the folder of what it verifies.
+**Why:** the owner wants to know where to read about something without guessing between
+files and folders, and a new detector needs a place for its notes next to the old one's.
+**Rejected:** keeping one `verification/` folder for every note (by kind, not topic, so a
+detector question meant reading ticket numbers); keeping READMEs next to the code as the full
+docs (two places to look, and the Datasets one was the hardest to read); renumbering or renaming
+files on the way (names people remember keep working with `find`, and the move stays a pure
+rename in git).
 
 ## D-2026-12-30 · Pruning for a new detector
 
@@ -20,7 +35,7 @@ replacement lands. **Rejected:** a long-lived branch (it drifts and needs mergin
 fixed and free); deleting the current detector now (the app would stop working before its
 replacement exists).
 
-### Only open and future work stays in `docs/tickets/` · default (the owner asked for the pruning)
+### Only open and future work stays in the tickets folder · default (the owner asked for the pruning)
 The owner asked to discard anything not immediately useful or outdated, keeping broad future
 scopes. Deleted: finished and superseded tickets (verification notes are the record), the
 Workbench v2 plan, tickets and notes, the applied patch in `docs/archive/`, and tickets 25 and 27,
@@ -33,7 +48,7 @@ them, and an archive folder is exactly the clutter being removed).
 ### Auto-tagging stays a scope, not tickets · confirmed
 The owner: auto-tagging is still the next natural step, but only once a detector separates road
 features to their satisfaction, and not in the shape tickets 09 (`ClassifierRunner`) and 13
-described. Both were deleted; `docs/tickets/README.md` keeps auto-tagging as a future scope.
+described. Both were deleted; the tickets README keeps auto-tagging as a future scope.
 `ClassifierConfigLoader` stays: it is a T2 seam and costs nothing while unread.
 
 ### The owner's open questions from S1 are on hold · confirmed
@@ -81,6 +96,7 @@ survived.
 ### Docs live in `docs/`, with no spaces in any path · default
 `Documentation/Core Docs`, `Progress Docs`, `Other Docs/Aitken Repo Fork Verification Artifacts`
 and the hidden `.scratch/` tracker became `docs/spec`, `docs/verification`, `docs/tickets`, and so on
+(regrouped by topic on 2026-12-30, see above)
 (see `docs/README.md`). **Why:** paths with spaces break unquoted shell commands and agent
 tools, and a tracker inside `.scratch/` looked disposable. **Rejected:** merging documents
 together, because the verification notes are an evidence trail and work better as one note per ticket.
@@ -98,7 +114,7 @@ every file, the manifest and the tests, and contradict SPEC.md. **Never** change
 No `atlas-src/` or build script exists (searched the whole home folder). **Why:** it runs from any
 static server with nothing installed. **Rejected for now:** splitting it into sources with a
 bundler, which is worth revisiting only if the file keeps growing. Navigation comes from
-`Prototype/README.md` and the existing section banners.
+`docs/workbench/README.md` and the existing section banners.
 
 ### CARTO key is user-supplied, kept in localStorage · default
 **Why:** CARTO has refused keyless raster tiles since Sep 2026, so simply deleting the key would

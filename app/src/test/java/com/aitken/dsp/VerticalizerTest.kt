@@ -7,7 +7,7 @@ import kotlin.math.sqrt
 /**
  * Restored in cleanup slice S1 (see [GravityEstimatorTest]). The property that matters is
  * orientation invariance (architecture invariant reasoning in
- * `docs/spec/decisions/T2-architecture-invariants.md`): however the phone sits in its mount, the
+ * `docs/project/decisions/T2-architecture-invariants.md`): however the phone sits in its mount, the
  * same bump must give the same vertical reading.
  */
 class VerticalizerTest {

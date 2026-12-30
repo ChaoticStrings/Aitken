@@ -1,7 +1,8 @@
 # Datasets/ — data packs for Atlas
 
 Python tools that turn contractor-award and road data into `aitken-datasource` packs that
-Atlas imports. Read `README.md` here for the pipeline and how to run it.
+Atlas imports. Read `docs/data/datasets.md` for the pipeline and how to run it, and
+`docs/data/SOURCE_REGISTER.md` before adding a source.
 
 ## Rules
 

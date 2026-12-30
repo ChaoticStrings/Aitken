@@ -1,6 +1,7 @@
 # Tickets
 
-Open and future work only. Finished work is recorded in `docs/verification/`, not here.
+Open and future work only. Finished work is recorded in the verification notes of each topic
+folder under `docs/`, not here.
 Everything this folder used to hold (Luna tickets 01–19, field-feedback 21–27, the Workbench v2
 set) is in the `detector-v2-final` tag.
 
@@ -8,19 +9,13 @@ set) is in the `detector-v2-final` tag.
 
 Still the Luna phase. The current detector (v2: motion-gated calibration, then amplitude
 segments and distance-based rough patches; tickets 28–29) works, and its three copies are
-proven equal by the parity checks (`docs/verification/CLEANUP_S1.md`). The owner is designing a
-new **road-surface detector** to replace it. Until that detector and a data model exist,
+proven equal by the parity checks. The owner is designing a new **road-surface detector** to
+replace it. Until that detector and a data model exist,
 Aitken's automatic tagging and Crater's map have nothing solid to build on, and Artemis is
 further off still (a server, client and services product, not an app).
 
-**Back to the current detector:** the `detector-v2-final` tag is main as it stood before this
-pruning. If the new detector replaces this one and doesn't work out, restore
-`app/src/main/java/com/aitken/{dsp,segment}`, `DSP MIRROR` and `tools/replay/` from that tag.
-
-**A new detector plugs in through the parity harness:** `DetectorParityTest` writes
-`fixtures/session_trimmed_90s/expected/detector.json` from the Kotlin pipeline, and Python and
-Atlas suite 12 check themselves against it. A new detector regenerates the file
-(`-PupdateDetectorGolden=true`) and brings its own copies, or drops the copies it doesn't need.
+How a new detector plugs into the parity checks, and how to get the current one back from the
+`detector-v2-final` tag, is in [`docs/detector/`](../../detector/README.md#a-new-detector).
 
 ## Open
 

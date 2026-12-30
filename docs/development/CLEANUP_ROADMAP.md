@@ -15,7 +15,7 @@ finished against assumptions that the next layer breaks. Only the mechanical swe
 hygiene) are horizontal, because doing them slice by slice would multiply merge conflicts.
 
 Each slice gets its own branch, its own commits (a move and an edit never share a commit),
-every test suite green (Android, Atlas, Datasets, replay), and a note in `docs/verification/CLEANUP_Sn.md`.
+every test suite green (Android, Atlas, Datasets, replay), and a note in `docs/development/CLEANUP_Sn.md`.
 
 ## Done: foundation (2026-12-30, branch `claude/project-thread-tvxj71`)
 
@@ -40,7 +40,7 @@ every test suite green (Android, Atlas, Datasets, replay), and a note in `docs/v
 
 ### S1 · One detector, proven equal everywhere (done 2026-12-30, branch `claude/project-thread-k8j9m0`)
 The detector math exists in three places: Kotlin (`app/…/segment`, `…/dsp`), the Prototype's
-`DSP MIRROR`, and `tools/replay/detector_v2_replay.py`. Note: `docs/verification/CLEANUP_S1.md`.
+`DSP MIRROR`, and `tools/replay/detector_v2_replay.py`. Note: [`CLEANUP_S1.md`](CLEANUP_S1.md).
 - [x] A JVM test runs the real Kotlin pipeline on `fixtures/session_trimmed_90s` and writes a golden
   `expected/detector.json` (calibration, segments, rough patches). Kotlin is the reference.
 - [x] The Prototype (Atlas suite 12) and the Python replay are each compared with that file. The
@@ -53,11 +53,18 @@ The detector math exists in three places: Kotlin (`app/…/segment`, `…/dsp`),
 
 ### P · Pruning for a new detector (done 2026-12-30)
 The owner is designing a new road-surface detector and asked for a clean project to try it in.
-Note: `docs/verification/CLEANUP_PRUNE.md`.
+Note: [`CLEANUP_PRUNE.md`](CLEANUP_PRUNE.md).
 - [x] Tag `detector-v2-final` as the way back to the current detector.
 - [x] Delete finished, superseded and archived tickets, plans and patches; keep open and future
-  work in one tracker, `docs/tickets/README.md`.
+  work in one tracker, [`tickets/README.md`](tickets/README.md).
 - [x] Drop stale build TODOs and the ticket 23 leftover (`confidenceLabel`) from the app.
+
+### D · One docs tree by topic (2026-12-30)
+The owner asked for every document in one tree, by topic, so it is obvious where to read
+about anything. Recorded in `DECISIONS.md`. Note: [`CLEANUP_DOCS.md`](CLEANUP_DOCS.md).
+- [x] Move every document under `docs/{project,detector,application,workbench,data,development}`,
+  with the detector's notes in one folder per version (`v1/`, `v2/`).
+- [x] One README per folder; code folders keep a short pointer README; every link fixed.
 
 **What the new direction changes below:** work that only polishes the current detector is
 dropped, because that detector is due to be replaced. Work on code every detector shares
@@ -74,10 +81,10 @@ seams. Check on the phone, after a session backup.
 
 ### S4 · Prototype Review mode
 Comment and tidy the Review `<script>` block section by section, and keep the section map in
-`Prototype/README.md` true. No splitting into files (see `DECISIONS.md`).
+`docs/workbench/README.md` true. No splitting into files (see `DECISIONS.md`).
 
 ### S5 · Atlas and Datasets
-Do the same for the Atlas `<script>` block. Rework `Datasets/README.md` so it reads top-down for
+Do the same for the Atlas `<script>` block. Rework `docs/data/datasets.md` so it reads top-down for
 someone who has never seen the feasibility project (the owner called the current state "an
 abomination"), and check it against `SOURCE_REGISTER.md` and `DATA_LEDGER.md`.
 
@@ -94,4 +101,4 @@ verification notes a consistent header (date, base commit, scope).
 3. `git grep` finds no space-containing doc paths and no hardcoded keys.
 4. Every public Kotlin type in the slice has a KDoc that says *why*, not only *what*.
 5. The slice's docs and its code agree (spot-check three claims).
-6. `docs/README.md` lists every document the slice added or moved.
+6. The README of each `docs/` folder the slice touched lists every document it added or moved.

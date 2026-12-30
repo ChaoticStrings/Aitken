@@ -1,4 +1,4 @@
-// Detector parity, Prototype side (cleanup slice S1, docs/verification/CLEANUP_S1.md).
+// Detector parity, Prototype side (cleanup slice S1, docs/development/CLEANUP_S1.md).
 // Runs Review's DSP MIRROR on the real trimmed ride and compares it with the golden file the
 // Kotlin reference writes (app/src/test/java/com/aitken/recording/DetectorParityTest.kt).
 // Timings must match to the nanosecond; amplitudes to 1e-5 relative, because Kotlin computes in

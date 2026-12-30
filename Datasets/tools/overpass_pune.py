@@ -8,7 +8,7 @@ OUT = WORK / "data"; OUT.mkdir(parents=True, exist_ok=True); CACHE = OUT / "over
 CONTACT = os.environ.get("DATASETS_CONTACT")   # a monitored address or URL: the source register requires a real contact in the User-Agent
 Q = '[out:json][timeout:120];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)$"]["name"](18.38,73.65,18.72,74.05););out tags geom;'
 if not CACHE.exists():
-    if not CONTACT: sys.exit("Set DATASETS_CONTACT to a monitored address or URL: it goes in the User-Agent (see Datasets/README.md).")
+    if not CONTACT: sys.exit("Set DATASETS_CONTACT to a monitored address or URL: it goes in the User-Agent (see docs/data/datasets.md).")
     req = urllib.request.Request("https://overpass-api.de/api/interpreter", urllib.parse.urlencode({"data": Q}).encode(),
                                  {"User-Agent": f"aitken-datasets/0.1 (contact: {CONTACT})"})
     CACHE.write_bytes(urllib.request.urlopen(req, timeout=180).read())
