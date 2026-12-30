@@ -1,0 +1,65 @@
+# Tests the live tools: the Datasets converters (Python, stdlib only) and the
+# Prototype Workbench (Prototype/workbench.html) in real headless Chrome.
+# Same trigger rules and required-check caveat as android-ci.yml.
+name: Prototype + Datasets CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Prototype/**'
+      - 'Datasets/**'
+      - 'fixtures/**'
+      - '.github/workflows/prototype-ci.yml'
+  pull_request:
+    paths:
+      - 'Prototype/**'
+      - 'Datasets/**'
+      - 'fixtures/**'
+      - '.github/workflows/prototype-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prototype-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  datasets:
+    name: Datasets converter tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Unit tests
+        working-directory: Datasets
+        run: python -m unittest discover -s tests -v
+
+  atlas:
+    name: Workbench browser suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: Prototype/atlas-tests
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Prototype/atlas-tests/package-lock.json
+      - uses: actions/setup-python@v6   # suite 08 runs Datasets/tools/make_packs.py
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      # ubuntu-latest ships Google Chrome; the harness uses it via channel "chrome".
+      - name: Run all suites
+        run: |
+          mkdir -p /tmp/atlas-shots
+          npm test

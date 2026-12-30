@@ -1,0 +1,98 @@
+# Decisions log
+
+Repo-wide decisions: what was decided, why, and what was rejected. Design decisions about the
+product itself live in `spec/decisions/T1`…`T7` and the verification notes; this file covers
+how the repository and its work are run.
+
+Each entry is **confirmed** (the owner said so) or **default** (proposed by an agent and in
+force until the owner says otherwise). Newest first. Add an entry whenever a choice would
+otherwise be re-asked in a later session.
+
+---
+
+## D-2026-12-30 · Cleanup session (first Claude Code session on this machine)
+
+Built on the 2026-12-29 cleanup plan, whose detailed handoff files were lost; only its summary
+survived.
+
+### Docs live in `docs/`, with no spaces in any path · default
+`Documentation/Core Docs`, `Progress Docs`, `Other Docs/Aitken Repo Fork Verification Artifacts`
+and the hidden `.scratch/` tracker became `docs/spec`, `docs/verification`, `docs/tickets`, and so on
+(see `docs/README.md`). **Why:** paths with spaces break unquoted shell commands and agent
+tools, and a tracker inside `.scratch/` looked disposable. **Rejected:** merging documents
+together, because the verification notes are an evidence trail and work better as one note per ticket.
+`Prototype/` and `Datasets/` keep their names, because renaming them would cost too much churn for
+little gain.
+
+### Kotlin folders follow package names; ids unchanged · default
+Files were moved from `com/chaotic/*` to `com/aitken/*` to match their `package` lines.
+`applicationId` and `namespace` stay `com.chaotic.aitken`. **Why:** Kotlin doesn't require it,
+but every reader expects it. **Rejected:** renaming the packages to `com.chaotic.*`, which would edit
+every file, the manifest and the tests, and contradict SPEC.md. **Never** change
+`applicationId`: it installs a second app with no data and no folder grant.
+
+### `Prototype/workbench.html` stays one hand-edited file · default
+No `atlas-src/` or build script exists (searched the whole home folder). **Why:** it runs from any
+static server with nothing installed. **Rejected for now:** splitting it into sources with a
+bundler, which is worth revisiting only if the file keeps growing. Navigation comes from
+`Prototype/README.md` and the existing section banners.
+
+### CARTO key is user-supplied, kept in localStorage · default
+**Why:** CARTO has refused keyless raster tiles since Sep 2026, so simply deleting the key would
+have killed the dark basemap. A browser tile key is visible in every request anyway, so the
+problem was having it in a public repo, not that the key is secret. **Rejected:** dropping CARTO
+(it would lose a feature the owner set up), and storing the key in Atlas Prefs (it would land in
+SQLite exports). Rotating the old key in the CARTO dashboard is optional and only protects quota.
+
+### CI covers what is live · default
+New `prototype-ci.yml` runs the Datasets tests and all Atlas/Review browser suites. Android CI
+runs only on Android/Gradle changes, on pushes to `main` and on PRs. **Why:** the tool that
+review actually runs on had no CI, while every docs edit triggered an APK build twice.
+**Caveat:** path filters are safe only because no branch protection exists. If a check becomes
+required, drop its filters.
+
+### Workbench v2 archived · confirmed
+The owner said "Yes, remove from main" on 2026-12-30. The code is kept in the annotated tag
+`workbench-v2-final` (commit `79b850b`; `795c9d0` before the history purge). `docs/plans/WORKBENCH_PLAN.md` and
+`docs/tickets/workbench-v2/` stay as a design record. The real-ride fixture moved to `fixtures/`
+first, because the Atlas suites and the replay depend on it. **Why:** the single-file Prototype
+overtook the rewrite. Keeping two review tools meant keeping two detector mirrors. **Rejected:**
+deleting it without a tag, which would lose a cheap restore path; keeping it on `main` as
+"paused", which keeps paying for CI and confuses newcomers.
+Restore with `git checkout workbench-v2-final -- workbench`.
+
+### Targeted history purge: logcat and old CARTO key · confirmed
+The owner first chose to leave history alone. They then left it to the agent's judgement, "If
+you deem it necessary … remove it with that force push", because the test phone is their daily
+device. Done on 2026-12-30. **Why:** the logcat held hardware identifiers for the phone and
+the network it was on. Identifiers like these can be linked to a person and a place, and a
+public repository keeps them permanently. **How:** `git filter-branch`
+removed the logcat from every commit and replaced the old key with `REMOVED`. Nothing else
+changed: commit messages, authors and dates are intact, and every tip tree is identical apart
+from those two items. `main`, `genspark_ai_developer`, this branch and the archive tag were
+force-pushed, and the merged `Update-android-ci.yml-to-use-'tools'-package` branch was
+deleted. Hashes cited in docs were updated; commit messages still quote the old ones.
+**Rejected:** squashing the history (it would destroy the TDD and verification record) and
+leaving it (a public, permanent link to a home location).
+**Limits:** GitHub keeps the old commits reachable through the read-only refs of PRs #1–#3 and
+by direct SHA until GitHub Support purges them. The one existing fork keeps its own copy. The owner has a local
+backup of the old history outside the repo (see `CLAUDE.local.md`); never push it.
+Old-to-new hashes for the commits the docs cite: `795c9d0`→`79b850b`, `a25bd60`→`7a0f27b`,
+`67bc71d`→`f4eb4fb`.
+
+### Secret scanning and push protection on · default
+Turned on 2026-12-30 (free for public repos), so GitHub blocks a push that contains a known key
+format.
+
+### The phone and where sessions live · confirmed
+The USB phone is the owner's daily device. Recorded sessions sync automatically from the phone
+to a local folder on the owner's computer through Syncthing (path in `CLAUDE.local.md`, which is
+not committed). That folder is read-only input for analysis and replay: never move files
+out of it, edit them, or copy them into the repo.
+
+### Agents push branches; the owner merges · default
+Agents work on a branch and never push to `main`. Whether agents also open PRs is the owner's
+call each time.
+
+### Pending owner answers
+- **Licence**: the repo has none, so nobody can legally contribute yet.

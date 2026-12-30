@@ -50,6 +50,17 @@ await page.screenshot({path:'/tmp/atlas-shots/shot_light.png'});
 await page.click('#atTheme'); await settle();
 c('back to dark', await ev(()=>document.querySelector('#atlas').dataset.theme==='dark' && document.querySelector('#atMap').classList.contains('at-night')));
 
+log('\n# CARTO basemap key (user-supplied, never in source)');
+c('no CARTO key is hardcoded in workbench.html', !/cartocdn[^'"]*key=[A-Za-z0-9_]{8,}/.test(fs.readFileSync(new URL('../workbench.html', import.meta.url),'utf8')));
+await ev(()=>{ localStorage.removeItem('aitken.cartoKey'); const s=document.querySelector('#atBasemap'); s.value='carto-dark'; s.dispatchEvent(new Event('change',{bubbles:true})); }); await settle();
+c('CARTO without a key falls back to OSM night and shows the key field', await ev(()=>document.querySelector('#atMap').classList.contains('at-night') && !document.querySelector('#atCartoKeyRow').hidden));
+tiles.length=0;
+await ev(()=>{ const i=document.querySelector('#atCartoKey'); i.value='test_key_123'; i.dispatchEvent(new Event('change',{bubbles:true})); }); await settle(900);
+c('with a key, tiles come from CARTO and carry it', tiles.some(u=>/basemaps\.cartocdn\.com\/.*key=test_key_123/.test(u)), tiles.slice(0,2));
+c('the key is kept in localStorage, not in Prefs (so not in the database or exports)', await ev(()=>localStorage.getItem('aitken.cartoKey')==='test_key_123' && !JSON.stringify(AitkenAtlas.Prefs).includes('test_key_123')));
+await ev(()=>{ localStorage.removeItem('aitken.cartoKey'); const s=document.querySelector('#atBasemap'); s.value='auto'; s.dispatchEvent(new Event('change',{bubbles:true})); }); await settle();
+c('back to automatic basemap, key field hidden', await ev(()=>document.querySelector('#atMap').classList.contains('at-night') && document.querySelector('#atCartoKeyRow').hidden));
+
 log('\n# click selects (opaque) and shows a card');
 const pt=await ev(()=>{ const m=AitkenAtlas.map; let best=null; AitkenAtlas.Active.events.forEach(l=>l.forEach(e=>{ if(e.shown&&e.ev.marked&&isFinite(e.ev.m)&&e.ev.m>2){ const p=m.latLngToContainerPoint(e.marker.getLatLng()); const r=m.getSize(); if(p.x>420&&p.x<r.x-380&&p.y>110&&p.y<r.y-120&&!best) best={x:p.x,y:p.y,key:e.ev.key,fo:e.marker.options.fillOpacity}; } })); return best; });
 const box=await page.locator('#atMap').boundingBox();

@@ -1226,6 +1226,7 @@ html[data-layout=compact][data-sheet=side] #atlas #atRegionBar{bottom:8px;}
           <div class="at-sec"><div class="at-sec-h"><h4>Database</h4></div><div id="atDbBox"></div></div>
           <div class="at-sec"><div class="at-sec-h"><h4>Map</h4></div>
             <div class="at-row2"><select id="atBasemap"><option value="auto">Basemap: automatic</option><option value="osm">OpenStreetMap standard</option><option value="osm-night">OpenStreetMap night (filtered)</option><option value="carto-dark">CARTO dark</option></select></div>
+            <div class="at-row2" id="atCartoKeyRow" hidden><input id="atCartoKey" type="text" placeholder="CARTO basemap key (free at carto.com/basemaps)" autocomplete="off" spellcheck="false" aria-label="CARTO basemap key"></div>
             <div class="at-switch on" data-sw="preload"><span class="grow">Preload tiles around the view<span class="sub" id="atTileStat">Warms a one-tile ring and the next zoom level.</span></span><span class="at-sw"></span></div>
             <div class="at-row2" style="margin-top:6px"><select id="atOverpass"><option value="https://overpass-api.de/api/interpreter">Overpass: overpass-api.de</option><option value="https://overpass.private.coffee/api/interpreter">Overpass: private.coffee</option><option value="https://overpass.kumi.systems/api/interpreter">Overpass: kumi.systems</option></select></div>
           </div>
@@ -5092,20 +5093,30 @@ const isLight = ()=>$('#atlas').dataset.theme==='light';
 const BASEMAPS = {
   'osm':        { tpl:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', subs:'', attr:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', night:false },
   'osm-night':  { tpl:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', subs:'', attr:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', night:true },
-  'carto-dark': { tpl:'https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=REMOVED', subs:'abcd', attr:'&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions">CARTO</a>', night:false }
+  // CARTO has refused keyless raster tiles since Sep 2026. The key is the user's own, kept in this
+  // browser only (localStorage, not the Atlas database, so it never leaves in an export) and never in
+  // this file: the repo is public. Without a key, choosing CARTO falls back to OSM night.
+  'carto-dark': { tpl:'https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key={key}', subs:'abcd', attr:'&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions">CARTO</a>', night:false, needsKey:true }
 };
-function resolvedBasemap(){ return Prefs.basemap==='auto' ? (isLight()?'osm':'osm-night') : Prefs.basemap; }
+const CARTO_KEY_LS='aitken.cartoKey';
+function cartoKey(){ try{ return (localStorage.getItem(CARTO_KEY_LS)||'').trim(); }catch(e){ return ''; } }
+function setCartoKey(v){ try{ v=(v||'').trim(); if(v) localStorage.setItem(CARTO_KEY_LS,v); else localStorage.removeItem(CARTO_KEY_LS); }catch(e){} }
+function resolvedBasemap(){
+  const k = Prefs.basemap==='auto' ? (isLight()?'osm':'osm-night') : Prefs.basemap;
+  return (BASEMAPS[k] && BASEMAPS[k].needsKey && !cartoKey()) ? 'osm-night' : k;
+}
+function syncCartoKeyRow(){ const row=$('#atCartoKeyRow'); if(!row) return; row.hidden = Prefs.basemap!=='carto-dark'; $('#atCartoKey').value=cartoKey(); }
 function setBasemap(){
   const key=resolvedBasemap(); if(!Map_.map || key===Map_.baseKey) return;
   const b=BASEMAPS[key]; if(Map_.base) Map_.map.removeLayer(Map_.base);
-  Map_.base=L.tileLayer(b.tpl,{ maxZoom:19, subdomains:b.subs||'abc', attribution:b.attr, keepBuffer:6, updateWhenIdle:false, updateWhenZooming:true, crossOrigin:true }).addTo(Map_.map);
+  Map_.base=L.tileLayer(b.tpl,{ key:encodeURIComponent(cartoKey()), maxZoom:19, subdomains:b.subs||'abc', attribution:b.attr, keepBuffer:6, updateWhenIdle:false, updateWhenZooming:true, crossOrigin:true }).addTo(Map_.map);
   Map_.base.bringToBack(); Map_.baseKey=key; tuneForInput(); $('#atMap').classList.toggle('at-night', !!b.night);
 }
 
 /* ---- tile warming: polite, near-viewport only (OSM tile policy forbids bulk prefetch) ---- */
 const Warm = { seen:new Set(), count:0, inflight:0, queue:[] };
 function tileUrl(z,x,y){ const b=BASEMAPS[Map_.baseKey]; if(!b) return null; const n=1<<z; x=((x%n)+n)%n; if(y<0||y>=n) return null;
-  return b.tpl.replace('{s}',b.subs?b.subs[(x+y)%b.subs.length]:'').replace('{z}',z).replace('{x}',x).replace('{y}',y).replace('{r}',L.Browser.retina?'@2x':''); }
+  return b.tpl.replace('{s}',b.subs?b.subs[(x+y)%b.subs.length]:'').replace('{z}',z).replace('{x}',x).replace('{y}',y).replace('{r}',L.Browser.retina?'@2x':'').replace('{key}',encodeURIComponent(cartoKey())); }
 function warmPump(){
   while(Warm.inflight<6 && Warm.queue.length && !document.hidden){
     const u=Warm.queue.shift(); Warm.inflight++; const im=new Image(); im.crossOrigin='anonymous';
@@ -5711,7 +5722,7 @@ function syncControlsFromPrefs(){
   $$('#atRouteSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===Prefs.routeStyle));
   $('#atMinM').value=Prefs.minM; $('#atMinMv').textContent='M'+Prefs.minM;
   $('#atRouteOp').value=Prefs.routeOpacity; $('#atRouteOpv').textContent=Math.round(Prefs.routeOpacity*100)+'%';
-  $('#atSessFilter').value=Prefs.sessFilter||''; $('#atSessSort').value=Prefs.sessSort; $('#atBasemap').value=Prefs.basemap; $('#atOverpass').value=Prefs.overpass;
+  $('#atSessFilter').value=Prefs.sessFilter||''; $('#atSessSort').value=Prefs.sessSort; $('#atBasemap').value=Prefs.basemap; syncCartoKeyRow(); $('#atOverpass').value=Prefs.overpass;
   $('#atlas').classList.toggle('side-collapsed',!!Prefs.sideCollapsed);
 }
 
@@ -5828,7 +5839,9 @@ function bindData(){
   $('#atlas').addEventListener('change',async (e)=>{
     if(e.target.id==='atDbFile'&&e.target.files[0]){ try{ if(!confirm('Replace the current Atlas data with this database?')){ e.target.value=''; return; } await Store.importBytes(new Uint8Array(await e.target.files[0].arrayBuffer())); await reloadAll({dbWins:true}); toast('Database imported.','ok'); }catch(err){ toast(err.message,'err'); } e.target.value=''; renderData(); }
   });
-  $('#atBasemap').addEventListener('change',(e)=>{ Prefs.basemap=e.target.value; savePrefs(); setBasemap(); });
+  $('#atBasemap').addEventListener('change',(e)=>{ Prefs.basemap=e.target.value; savePrefs(); syncCartoKeyRow(); setBasemap();
+    if(Prefs.basemap==='carto-dark' && !cartoKey()) toast('CARTO dark needs your free CARTO key: paste it below. Showing OSM night until then.'); });
+  $('#atCartoKey').addEventListener('change',(e)=>{ setCartoKey(e.target.value); Map_.baseKey=null; setBasemap(); });
   $('#atOverpass').addEventListener('change',(e)=>{ Prefs.overpass=e.target.value; savePrefs(); });
   Store.onStatus(()=>{ if(Prefs.tab==='data') renderData.debounced(); });
   renderData.debounced=debounce(renderData,250);

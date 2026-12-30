@@ -1,0 +1,95 @@
+# Aitken
+
+A phone on a scooter's handlebars records what the road does to it. Luna (the Android app,
+`app/`) detects disturbances, called **segments**, in the vertical acceleration and lets the
+rider tag them late, after a bump, once both hands are free again. The Prototype Workbench
+(`Prototype/workbench.html`) is for reviewing rides afterwards and putting many rides and road
+datasets on one map ("Atlas"). Later phases (Aitken classification, Crater community map, Artemis
+reporting to authorities) are design-only; don't build toward them unasked.
+
+The project has one maintainer. The docs call the owner "Vision". The repo is **public**.
+
+## Repo map: what is live
+
+| Path | What | Status |
+|---|---|---|
+| `app/` | Kotlin + Jetpack Compose recording app, package `com.aitken.*` | live, see `app/CLAUDE.md` |
+| `Prototype/workbench.html` | Single-file Review + Atlas tool (6,500 lines, hand-edited) | **the** review tool, see `Prototype/CLAUDE.md` |
+| `Prototype/atlas-tests/` | Real-Chrome test suites for the above | live |
+| `Datasets/` | Python tools that turn contractor and road data into Atlas packs | live, see `Datasets/CLAUDE.md` |
+| `tools/replay/` | Independent Python re-implementation of the detector, for forensic replay | live |
+| `fixtures/` | The one trimmed real ride that the test suites share | live, see `fixtures/README.md` |
+| `docs/` | Spec, design records, tickets, verification notes | start at `docs/README.md` |
+
+## Commands
+
+```bash
+# Android: needs JDK 17+ to launch Gradle (it provisions JDK 25 for its daemon) and
+# ANDROID_HOME (or local.properties). Machine-specific paths: CLAUDE.local.md.
+./gradlew testDebugUnitTest            # ~110 JVM tests, no device
+./gradlew :app:assembleDebug
+
+# Prototype browser suites (10, plus opt-in 11 with ATLAS_DB=…): ~6 min, needs Chrome + python3
+cd Prototype/atlas-tests && npm ci && npm test        # or: npm test -- 02 05
+
+# Datasets
+cd Datasets && python3 -m unittest discover -s tests
+```
+
+CI (`.github/workflows/`) runs the same suites on PRs, for the paths they cover.
+
+## Rules
+
+- **Test first.** Write a failing test, then the code (`docs/spec/map.md` makes this a standing
+  rule). Tests check external behaviour with small hand-traced inputs; fake only the two Android
+  seams (`GpsProvider`, `SafStorageAdapter`). Synthetic tests can't catch real-waveform bugs: the
+  two worst bugs so far were found by riding the app and then replaying real data.
+- **Finish every ticket or slice with a verification note** in `docs/verification/`: what you
+  built, how you checked it, and what you found. Record repo-wide choices in `docs/DECISIONS.md`
+  (with what was rejected and why). The cleanup plan is `docs/CLEANUP_ROADMAP.md`.
+- **Use the project's words**, from `docs/spec/CONTEXT.md`. Write "architecture invariant" in
+  full, because a bare "invariant" means something else in the DSP code.
+- **Architecture invariants** (`docs/spec/decisions/T2-…`): only map rendering, location and
+  classifier-config loading sit behind interfaces; every session file has its own
+  `schema_version`; the recording path never needs the network; session writes are incremental
+  and crash-safe; no data leaves the device except to a backup folder the owner picks, or by an
+  explicit user action.
+- **Git:** work on a branch, never push to `main`, and don't rewrite history or force-push
+  without the owner's yes. Keep a move and an edit in separate commits. Don't mass-reformat.
+- **Never commit ride data or generated packs.** Sessions are exact GPS traces, and packs name
+  individuals. `.gitignore` covers them, so never `git add -f` past it. The only real ride in the
+  repo is the trimmed 90 s fixture in `fixtures/`.
+- **No keys or tokens in source.** Keys belong to the user and are entered at runtime.
+
+## Comment standard
+
+Explain **why**: the reason, the units (m/s², ns, metres), the edge case, the real ride that
+caused it. Don't narrate *what* the code does. Every public Kotlin type gets KDoc; every block
+in `workbench.html` keeps its `/* ===` banner. Link the ticket or verification note when the
+reasoning lives there. Quality is judged by reading samples, not by counting comment lines.
+
+## Pitfalls
+
+- **The detector exists in three copies:** Kotlin (`app/…/segment`, `…/dsp`, the reference),
+  `DSP MIRROR` in `workbench.html`, and `tools/replay/detector_v2_replay.py`. Nothing proves they
+  agree yet (roadmap slice S1). If you change one, change the others, or say clearly that you didn't.
+  A fourth, stale TypeScript copy is archived in the `workbench-v2-final` tag; don't revive it.
+- **Severity is measured as deviation from gravity**, `abs(vertical − 9.81)`, not as raw
+  `abs(vertical)`. Recorder V1.0 used the raw value, so Atlas rescales V1.0 peaks.
+- **Don't settle `peak_m` vs `rms_m`, or the M/D/V model, during cleanup.** Those are open
+  research questions (ticket 26) and need a decision from the owner.
+- **The phone is the owner's daily device.** Recorded sessions sync from it to a local folder via
+  Syncthing (path in `CLAUDE.local.md`). Treat that folder as read-only. Never uninstall the app, clear its data or change `applicationId`
+  (`com.chaotic.aitken`): any of these loses the sessions and the SAF folder grant. A debug
+  keystore from a different machine makes the install fail, and the obvious fix is an uninstall,
+  so stop and ask instead. Pull a backup with `adb` before any install.
+- **Ticket files' `Status:` lines are stale.** The real status is in the tracker READMEs under
+  `docs/tickets/`.
+- **Path filters in CI** are only safe because no branch protection exists. If a check becomes
+  required, remove its filters, or a skipped check will block merging.
+
+## Working with the owner
+
+Lead with high-level context, then the detail. For each choice, say which alternatives you
+rejected and why, and call out pitfalls. Put questions at the end. Ask before anything you
+can't undo: history rewrites, force pushes, anything on the phone, anything published.
