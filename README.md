@@ -321,8 +321,9 @@ drag-and-drop, some storage APIs) don't behave consistently under `file://`.
 
 A more structured rewrite — TypeScript, a real component tree, a proper
 undo/redo journal instead of a snapshot stack — is being scaffolded separately in
-`workbench/`. It's early (a project scaffold, not yet a working tool), and it isn't
-what session review actually runs on today. The file above is.
+`workbench/`. It stopped at its third ticket (import, parsing and a detector mirror),
+isn't what session review runs on, and is likely to be archived. The file above is
+the real tool; [`Prototype/README.md`](Prototype/README.md) maps its sections.
 
 ---
 
@@ -335,9 +336,11 @@ built with Gradle.
 
 - Android Studio (recommended), or the Android SDK command-line tools on their own
 - A device or emulator running Android 10 (API 29) or newer
-- Nothing to install for the JDK itself — the project pins a toolchain version and
-  Gradle will fetch it automatically on first build if it isn't already present
-  locally
+- A JDK 17 or newer to launch Gradle (Android Studio's bundled one works). Gradle
+  then fetches the JDK 25 its daemon is pinned to on first build, if it isn't already
+  present
+- From a terminal, `ANDROID_HOME` pointing at your SDK (usually `~/Android/Sdk`), or a
+  `local.properties` with `sdk.dir=…`; Android Studio sets this up for you
 
 **Get it running**
 
@@ -355,12 +358,11 @@ same thing without touching the command line.
 **Tests**
 
 ```bash
-./gradlew test                  # the pure-logic suite — SegmentDetector,
+./gradlew testDebugUnitTest     # the pure-logic suite — SegmentDetector,
                                  # TagMatcher, NoiseFloorCalibrator, and the rest
                                  # of the DSP chain are plain Kotlin with no
                                  # Android dependency, so this runs on the JVM
                                  # directly, no device needed
-./gradlew connectedAndroidTest  # instrumented tests, needs a device/emulator
 ```
 
 **Permissions, and why**
@@ -409,10 +411,11 @@ exists for all of it. In roughly the order they need to be answered:
 ```text
 Aitken/
 ├── app/              the Android app — Kotlin + Jetpack Compose (Luna, built)
-├── Prototype/        workbench.html — the single-file review tool described above
-├── workbench/        an early, in-progress structured rewrite of the review tool
+├── Prototype/        workbench.html — the single-file review tool, plus its browser tests
 ├── Datasets/         contractor and road data tooling that feeds Atlas (generated packs are never committed)
-└── Documentation/    specs, architecture notes, and design/progress notes
+├── tools/replay/     an independent Python replay of the detector, for checking real rides
+├── workbench/        a paused TypeScript rewrite of the review tool (likely to be archived)
+└── docs/             spec, design records, tickets and verification notes — start at docs/README.md
 ```
 
 ---

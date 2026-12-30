@@ -1,0 +1,87 @@
+# Cleanup roadmap
+
+**Goal (the owner's words, 2026-12-29):** the project should be understandable at a glance, and
+any developer scanning it should find accessible, commented code written in one consistent style.
+
+This file is the plan that survives between sessions. Tick items here as they land, and record
+any choice that a later session would otherwise have to re-ask in `DECISIONS.md`.
+
+## How the work is cut
+
+The work is cut into **vertical slices**. Each slice takes one area end to end: tests, code
+comments, the docs for that area, CI, and a short verification note. Doing it layer by layer
+(all docs, then all code) is how the drift happened in the first place, because each layer gets
+finished against assumptions that the next layer breaks. Only the mechanical sweeps (moves,
+hygiene) are horizontal, because doing them slice by slice would multiply merge conflicts.
+
+Each slice gets its own branch, its own commits (a move and an edit never share a commit),
+all four test suites green, and a note in `docs/verification/CLEANUP_Sn.md`.
+
+## Done: foundation (2026-12-30, branch `claude/project-thread-tvxj71`)
+
+- [x] Gate 0 baselines: Android 111 unit tests and APK, Workbench v2 53, Datasets 22, Atlas 10 of 10 suites
+- [x] Untracked `.idea/` and the logcat; added `.gitattributes`; removed template tests
+- [x] Moved every Android dependency into the version catalog (resolved classpath is identical)
+- [x] Moved Kotlin folders to match packages
+- [x] Moved docs into `docs/` (no spaces in paths); fixed references; wrote the docs map
+- [x] Took the CARTO key out of source (user-supplied, tested)
+- [x] CI now covers the Prototype and Datasets, with duplicate runs removed
+- [x] `CLAUDE.md` (root plus per-area), `DECISIONS.md`, this roadmap
+
+## Waiting on the owner
+
+- [ ] **Workbench v2**: tag `workbench-v2-final`, move `workbench/test/fixtures/` to a shared
+  `fixtures/` folder (and update `gen-fixtures.mjs`, `tools/replay`, `.gitignore`, CI paths),
+  then remove `workbench/` and `workbench-ci.yml`. Keep `docs/plans/WORKBENCH_PLAN.md` and its
+  tickets as a design record.
+- [ ] **History purge** of the logcat and the old CARTO key (`git filter-repo`, then force-push), only on an explicit yes.
+- [ ] **Licence**, then a short "Contributing" section in the README.
+- [ ] **Phone details** (daily device? where its sessions live?) before any on-device work.
+- [ ] Open PR #3 (`genspark_ai_developer`, an Atlas A–Z scroll fix): merge or close.
+
+## Slices
+
+### S1 · One detector, proven equal everywhere (do this first)
+The detector math exists in four places: Kotlin (`app/…/segment`, `…/dsp`), the Prototype's
+`DSP MIRROR`, `tools/replay/detector_v2_replay.py`, and the TypeScript copy in `workbench/`.
+The TypeScript copy predates the ticket 28–29 rebase, so it is already stale. Nothing proves the
+others agree.
+- [ ] A JVM test runs the real Kotlin pipeline on the trimmed 90 s ride and writes a golden
+  `expected/` file (segments, peaks, calibrated thresholds). Kotlin is the reference.
+- [ ] The Prototype (one Atlas-suite check) and the Python replay are each compared with that file.
+- [ ] Restore the four DSP unit tests (`GravityEstimator`, `Verticalizer`, `JerkFilter`,
+  `RollingStats`). `TICKET_01_VERIFICATION.md` says they were ported, but they never reached the repo.
+- **Done when** changing one constant in Kotlin turns the parity checks red.
+
+### S2 · Detection core readable (`segment/`, `dsp/`, `tagging/`)
+KDoc on every public type, written to the comment standard in `CLAUDE.md` (why, units, edge
+cases), in the vocabulary of `CONTEXT.md`. Pure-logic code only, so the risk is low.
+
+### S3 · Recording path and app UI (`recording/`, `app/`, `storage/`, `sensor/`, `location/`)
+`AitkenSessionScreen.kt` (700 lines) and `SettingsScreen.kt` need splitting along their natural
+seams. Ticket 23's leftover (`confidenceLabel` hidden but still present) gets deleted. Check on
+the phone, after a session backup.
+
+### S4 · Prototype Review mode
+Comment and tidy the Review `<script>` block section by section, and keep the section map in
+`Prototype/README.md` true. No splitting into files (see `DECISIONS.md`).
+
+### S5 · Atlas and Datasets
+Do the same for the Atlas `<script>` block. Rework `Datasets/README.md` so it reads top-down for
+someone who has never seen the feasibility project (the owner called the current state "an
+abomination"), and check it against `SOURCE_REGISTER.md` and `DATA_LEDGER.md`.
+
+### S6 · Docs tell the truth
+Bring `SPEC.md` up to date with tickets 20–29 (or mark the sections it no longer governs).
+Fold the field-feedback statuses into ticket files, trim the root README's "In this repo"
+tree, and give the verification notes a consistent header (date, base commit, scope).
+
+## Acceptance checks (run at the end of every slice)
+
+1. A fresh agent session, given only `CLAUDE.md`, can say where the detector lives, how to run
+   every test suite, and which data must never be committed, without searching.
+2. All four suites pass from a clean clone with the commands in `CLAUDE.md`.
+3. `git grep` finds no space-containing doc paths and no hardcoded keys.
+4. Every public Kotlin type in the slice has a KDoc that says *why*, not only *what*.
+5. The slice's docs and its code agree (spot-check three claims).
+6. `docs/README.md` lists every document the slice added or moved.
