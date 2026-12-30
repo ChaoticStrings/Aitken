@@ -1,0 +1,15 @@
+# Line endings: store text as LF, except the Windows wrapper script.
+* text=auto eol=lf
+gradlew.bat text eol=crlf
+
+# Test fixtures are byte-exact inputs (some deliberately carry CRLF or a BOM).
+# Never let git normalise them.
+fixtures/** -text
+workbench/test/fixtures/** -text
+Datasets/tests/fixtures/** -text
+
+# Binaries
+*.zip binary
+*.jar binary
+*.webp binary
+*.png binary
