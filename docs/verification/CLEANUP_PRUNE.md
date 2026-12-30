@@ -6,8 +6,7 @@ project is clean for a new detector.
 
 ## The owner's direction
 
-The owner is designing a new road-surface detector, the fifth detection approach after
-recorder V1.0, V1.1, the Workbench v2 mirror and today's v2. Their asks: discard what isn't
+The owner is designing a new road-surface detector to replace today's v2. Their asks: discard what isn't
 immediately useful to the working project or is outdated; keep broad future scopes; drop tickets
 off the natural path that the Crater and Artemis brainstorms describe; keep a way back to the
 current detector; hold the two S1 questions (V1.x simulation, a synthetic fixture). Luna is still
