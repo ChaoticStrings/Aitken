@@ -17,7 +17,7 @@ enum class Severity { MILD, MODERATE, SEVERE }
  *
  * [peakM] is already a deviation from the resting gravity baseline —
  * `SegmentDetector.accumulate()` computes `abs(verticalM - 9.81)` directly
- * (ride-data-analysis-update.md §5) — so no further gravity subtraction
+ * (the 4 Sep 2026 ride analysis §5) — so no further gravity subtraction
  * happens here. (Before that fix, `peakM` was a raw `abs(vertical)`
  * magnitude and this function re-subtracted gravity itself; re-subtracting
  * now would double-apply the correction and silently reintroduce the same

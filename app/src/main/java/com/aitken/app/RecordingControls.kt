@@ -125,6 +125,15 @@ internal fun SaveCalibrationRow(statusText: String) {
     }
 }
 
+/**
+ * The ride controls under the graph, in a 2 × 3 grid of riding-size targets: POTHOLE, BUMP and
+ * SPEED BREAKER tag the segment just ridden over (late taps snap back, see
+ * [com.aitken.tagging.TagMatcher]); [DReadout] shows roughness where the old rough-stretch
+ * button was; SETTINGS; and STOP SESSION, which asks for confirmation first.
+ *
+ * @param tagsEnabled false while calibrating: a tap then has no detector to match against, so
+ *   it is discarded rather than queued (ticket 22).
+ */
 @Composable
 internal fun TagButtons(
     modifier: Modifier = Modifier,
@@ -132,7 +141,7 @@ internal fun TagButtons(
     onOpenSettings: () -> Unit,
     tagsEnabled: Boolean = true
 ) {
-    // Prevention over cure (ride-data-analysis-update.md §3, as scoped for
+    // Prevention over cure (the 4 Sep 2026 ride analysis §3, as scoped for
     // Luna): the whole reason §1's calibration-fragility bug had a real
     // second session to compare against is that an unfortunately-timed
     // bump landed on this exact button mid-ride, ending 124056 early and

@@ -139,7 +139,7 @@ class AitkenRecordingService : Service() {
                 AitkenUiState.phaseLabel.value = "RECORDING"
                 AitkenUiState.calibration.value = result
                 AitkenUiState.calibrationPaused.value = false
-                // ride-data-analysis-update.md §4: record which Tunables were
+                // the 4 Sep 2026 ride analysis §4: record which Tunables were
                 // active and what they actually calibrated to, so a session's
                 // detection behavior is reconstructable from its own files
                 // afterward instead of requiring a forensic replay.
@@ -185,7 +185,7 @@ class AitkenRecordingService : Service() {
         sensors.start { sample ->
             val turning = abs(sample.gyroZ ?: 0f) >= tunables.turnYawThresholdRadS
             newPipeline.onSensorSample(sample, turning)
-            // Recommended pipeline fix #5 (ride-data-analysis-update.md): surface
+            // Recommended pipeline fix #5 (the 4 Sep 2026 ride analysis): surface
             // a still-open segment's live duration so the session screen can flag
             // it before it ever reaches the 56s/104s/311s territory the doc found.
             val open = newPipeline.currentOpenSegment()

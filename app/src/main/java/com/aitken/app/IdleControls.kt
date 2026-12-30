@@ -27,6 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aitken.segment.CalibrationPreset
 
+/**
+ * The idle half of the session screen: START SESSION, the calibration preset for the next
+ * session ([PresetPicker]) and SETTINGS. START only asks the foreground service to start; the
+ * screen switches to recording when the service reports it through [AitkenUiState].
+ */
 @Composable
 internal fun IdleControls(
     modifier: Modifier = Modifier,

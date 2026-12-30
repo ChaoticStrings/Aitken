@@ -10,7 +10,7 @@ class SeverityTest {
     @Test
     fun `a peak close to the gravity baseline is mild`() {
         // peakM is already a gravity-relative deviation (SegmentDetector.accumulate()
-        // computes abs(vertical - 9.81) directly, per ride-data-analysis-update.md §5) --
+        // computes abs(vertical - 9.81) directly, per the 4 Sep 2026 ride analysis §5) --
         // severityOf buckets it as-is, no further subtraction.
         assertEquals(Severity.MILD, severityOf(peakM = 2f, tunables = tunables))
     }

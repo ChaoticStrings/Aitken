@@ -79,7 +79,10 @@ replace most of it, and it gets its KDoc when it lands. Note: [`CLEANUP_S2.md`](
 
 ### S3 · Recording path and app UI (`recording/`, `app/`, `storage/`, `sensor/`, `location/`)
 `AitkenSessionScreen.kt` (700 lines) and `SettingsScreen.kt` need splitting along their natural
-seams. Check on the phone, after a session backup.
+seams. Check on the phone, after a session backup. Note: [`CLEANUP_S3.md`](CLEANUP_S3.md).
+- [x] Split both screens (a pure move), `SettingsDraft` tested, dead `RecordingScreen` removed,
+  stale comments fixed.
+- [ ] Look at the split screens on the phone (needs the phone connected).
 
 ### S4 · Prototype Review mode
 Comment and tidy the Review `<script>` block section by section, and keep the section map in

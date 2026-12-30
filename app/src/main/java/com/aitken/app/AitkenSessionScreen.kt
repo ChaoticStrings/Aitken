@@ -29,19 +29,19 @@ import com.aitken.storage.SharedPreferencesSafFolderGrant
 import com.aitken.storage.StorageGrantScreen
 
 /**
- * Aitken's one and only screen (ticket 11, expanded scope — see this
- * ticket's verification note for why). Two states:
+ * Luna's one screen (tickets 11 and 20; `docs/application/TICKET_20_VERIFICATION.md`). It
+ * decides what is shown and wires the pieces together; the pieces live in their own files:
  *
- * - **Idle**: one big, unambiguous START SESSION button and a SETTINGS
- *   button. Deliberately not auto-start — confirmed directly with Vision:
- *   a single deliberate tap before setting off, not a surprise recording.
- * - **Recording**: the M/D graph (live waveform + a duration bar-strip)
- *   and four large tap targets (three point-tags, one range toggle), plus
- *   STOP SESSION and SETTINGS.
+ * - **Idle** ([IdleControls]): one big START SESSION button, the calibration preset picker and
+ *   SETTINGS. Deliberately not auto-start (confirmed with Vision): one deliberate tap before
+ *   setting off, never a surprise recording.
+ * - **Recording**: the M/D graph ([MdGraph]) above the ride controls in `RecordingControls.kt`
+ *   ([TagButtons]): three tag buttons, the live D reading, SETTINGS and STOP SESSION. While calibrating, [CalibratingBanner] replaces the status line and taps are
+ *   discarded.
+ * - The settings screen and the one-time backup-folder prompt replace it entirely while open.
  *
- * Every touch target here is sized for riding, not sitting at a desk —
- * see the sizing notes on [BigTagButton] and the settings screen. Portrait
- * lock and dark theme are set at the Activity/manifest level, not here.
+ * Every touch target is sized for riding, not sitting at a desk (see `BigTagButton`).
+ * Portrait lock and dark theme are set in the manifest and Activity, not here.
  */
 @Composable
 fun AitkenSessionScreen() {
@@ -133,7 +133,7 @@ fun AitkenSessionScreen() {
                 val lastTagResult by AitkenUiState.lastTagResult
                 val openSegmentDurationMs by AitkenUiState.openSegmentDurationMs
                 val longSegmentWarningMs = tunables.longSegmentWarningMs
-                // Recommended pipeline fix #5 (ride-data-analysis-update.md):
+                // Recommended pipeline fix #5 (the 4 Sep 2026 ride analysis):
                 // flag a stuck-open segment live, in place of the normal status
                 // line, rather than only discovering the 56s/104s/311s pattern
                 // later from the data.

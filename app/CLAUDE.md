@@ -17,7 +17,8 @@ location/ GpsProvider ──┐          ▼
              recording/ SessionRecorder ──► storage/ SafStorageAdapter ──► backup/ BackupAgent
                         ▲
              recording/ AitkenRecordingService (foreground service; owns the pipeline)
-             app/ MainActivity, AitkenSessionScreen, SettingsScreen, Tunables (UI and settings)
+             app/ MainActivity, AitkenSessionScreen (+ IdleControls, MdGraph, RecordingControls),
+                  SettingsScreen (+ SettingsDraft, BigSlider), Tunables (UI and settings)
 ```
 
 | Package | Role | Android-coupled? |
@@ -44,7 +45,8 @@ change**, and teach the Prototype's recorder-format registry (`B. RECORDER-FORMA
   (`-PupdateDetectorGolden=true`, see the test's KDoc), then the Prototype's `DSP MIRROR` and
   `tools/replay/` must change until their parity checks pass again (see the root `CLAUDE.md`).
 - `Tunables` are rider-adjustable and recorded into `config.json`. A new tunable needs a
-  default, a settings control and a `config.json` field.
+  default, a field in `SettingsDraft` (tested by `SettingsDraftTest`) and a slider, a key in
+  `SettingsStore`, and a `config.json` field.
 
 ## Pitfalls
 
@@ -52,5 +54,6 @@ change**, and teach the Prototype's recorder-format registry (`B. RECORDER-FORMA
 - Calibration runs during the first seconds of a session and is motion-gated (ticket 29). A
   window recorded while moving once swung segment counts from 12 to 132.
 - `turning` stops a *new* segment from opening but never closes an open one.
-- `AitkenSessionScreen.kt` is about 700 lines. Split it along its seams instead of growing it (roadmap S3).
+- Keep each screen file to one job. `AitkenSessionScreen.kt` was split in S3 (screen, idle
+  controls, graph, ride controls); add a new part as its own file rather than growing one.
 - No instrumented tests exist. `connectedAndroidTest` would install on the real phone, so ask first.
