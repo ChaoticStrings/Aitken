@@ -6,10 +6,17 @@ import com.aitken.segment.OpenSegment
 /** Distinguishes a single-point tap from either end of a range annotation (user story 5). */
 enum class TagKind { POINT, RANGE_START, RANGE_END }
 
-/** The outcome of matching a manual tap against known segments. */
+/**
+ * The outcome of matching a manual tap against known segments. Both cases are written to
+ * `labels.csv`; only [Matched] carries a segment.
+ */
 sealed class TagMatch {
     abstract val kind: TagKind
 
+    /**
+     * The tap belongs to the segment that started at [segmentStartNs] (sensor clock, ns).
+     * [tapOffsetMs] is how late the tap came after that segment's last over-threshold sample.
+     */
     data class Matched(
         override val kind: TagKind,
         val segmentStartNs: Long,
@@ -49,9 +56,21 @@ sealed class TagMatch {
  * timestamp as "now" — deliberately not bounded any more aggressively than
  * that, since real segment counts per ride are sparse relative to sensor
  * rate and don't need it.
+ *
+ * A tap earlier than a closed segment's last signal (a negative offset) does not match it: that
+ * can only happen for a segment that was still open, which the first branch already handled.
+ *
+ * Shared by every detector so far: it needs only a segment's start and last-signal time, so a
+ * new detector keeps it if its segments carry those two.
+ *
+ * Pure Kotlin.
+ *
+ * @param tagLookbackMs how late a tap may come after a segment and still belong to it, in ms.
+ *   8 s is a starting value (`[CALIBRATE]`): long enough to get a hand back on the bar and
+ *   reach the button after a bump. A tap later than that is kept as [TagMatch.Unmatched].
  */
 class TagMatcher(
-    private val tagLookbackMs: Long = 8_000L // [CALIBRATE]
+    private val tagLookbackMs: Long = 8_000L
 ) {
 
     private val recentlyClosedSegments = ArrayDeque<ClosedSegment>()
