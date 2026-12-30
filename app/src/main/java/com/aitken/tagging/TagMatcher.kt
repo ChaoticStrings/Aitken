@@ -16,7 +16,7 @@ sealed class TagMatch {
         val tapOffsetMs: Long
     ) : TagMatch()
 
-    /** Not dropped — surfaced for Workbench reconciliation (ticket 17). */
+    /** Not dropped: written to labels.csv unmatched, so Review can reconcile it by hand later. */
     data class Unmatched(
         override val kind: TagKind,
         val tapTimestampNs: Long

@@ -29,21 +29,9 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
-// TODO [build]: manifest needs, in addition to ticket 02's ACCESS_FINE_LOCATION:
-//   <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-//   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-//   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-//   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-//   <service
-//       android:name="com.aitken.recording.AitkenRecordingService"
-//       android:foregroundServiceType="location"
-//       android:exported="false" />
-// The service's android:name MUST be the fully-qualified class name, not a
-// relative ".recording.AitkenRecordingService" shorthand — this repo's
-// build namespace is com.chaotic.aitken (from app/build.gradle.kts) while
-// this class's actual package declaration is com.aitken.recording; a
-// relative name would resolve against the namespace and fail to find the
-// class at runtime.
+// AndroidManifest.xml declares this service by its fully-qualified name on purpose: the build
+// namespace is com.chaotic.aitken but this package is com.aitken.recording, so a relative
+// ".recording.AitkenRecordingService" would resolve against the namespace and not be found.
 
 /**
  * Foreground service hosting a continuous recording session (ticket 10).
