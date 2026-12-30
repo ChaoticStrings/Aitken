@@ -8,8 +8,20 @@ step, two modes behind the `REVIEW | ATLAS` switch in the toolbar:
 - **Atlas**: load many sessions (and contractor/road datasets from `Datasets/`) onto one map,
   stored in an in-browser SQLite database.
 
-How to run it and what each mode does is in the root [`README.md`](../README.md#prototype-workbench).
-The browser test suites live in [`atlas-tests/`](atlas-tests/README.md).
+The code is [`Prototype/workbench.html`](../../Prototype/workbench.html). How to run it and what
+each mode does is in the root [`README.md`](../../README.md#prototype-workbench).
+
+## Documents here
+
+| Document | What |
+|---|---|
+| this page | Why one file, the section map, pitfalls |
+| [`testing.md`](testing.md) | The browser test suites (`Prototype/atlas-tests/`): what each covers, how to run them |
+| [`PROTOTYPE_ATLAS_VERIFICATION.md`](PROTOTYPE_ATLAS_VERIFICATION.md) | Record: how Atlas was built and checked (2026-10) |
+| [`PROTOTYPE_ATLAS_DATASETS_TRANSITION.md`](PROTOTYPE_ATLAS_DATASETS_TRANSITION.md) | Record: the standalone feasibility map folded into Atlas and `Datasets/` |
+
+The detector copy inside this file (`DSP MIRROR`) is documented with the detector:
+[`../detector/README.md`](../detector/README.md).
 
 ## Why one file
 

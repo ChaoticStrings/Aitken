@@ -1,5 +1,10 @@
 # Datasets
 
+> Paths on this page are relative to the `Datasets/` folder (the tools), except where they start
+> with `docs/`. This page is the pipeline and how to run it; the sources are in
+> [`SOURCE_REGISTER.md`](SOURCE_REGISTER.md) and the feasibility findings in
+> [`DATA_LEDGER.md`](DATA_LEDGER.md).
+
 Where contractor and road data is prepared for **Atlas** (`Prototype/workbench.html`, Atlas mode). This replaces the standalone Crater Feasibility test map, which is retired: its data, scripts and findings live here, and Atlas is the only viewer.
 
 ```
@@ -12,8 +17,8 @@ upstream repos (outside this repo) ──► tools/*.py ──► work/ (git-ign
 |---|---|
 | `tools/make_packs.py` | Feasibility output → Atlas `aitken-datasource` packs (+ `MANIFEST.json`). Stdlib only. |
 | `tools/build_data.py`, `compile_contracts.py`, `match_blr.py`, `build_highways.py`, `overpass_pune.py` | The feasibility pipeline, moved here with paths changed and nothing else. Re-run on 2026-10-20 from the upstream repos, they reproduce all eight feasibility outputs byte-for-byte (`pune.geojson`, `blr_roads_all.geojson`, `contracts.jsonl`, `blr.geojson`, `contractors.json`, `nh.geojson`, `meta.json`, `nh_contracts_located.jsonl`). |
-| `SOURCE_REGISTER.md` | Snapshot of the living "Open-access source register" Doc: every source to be integrated next, ranked, with licence and status, plus an "Atlas status" table. |
-| `docs/DATA_LEDGER.md` | Findings, funnel numbers and run instructions from the feasibility work (body unchanged). |
+| `docs/data/SOURCE_REGISTER.md` | Snapshot of the living "Open-access source register" Doc: every source to be integrated next, ranked, with licence and status, plus an "Atlas status" table. |
+| `docs/data/DATA_LEDGER.md` | Findings, funnel numbers and run instructions from the feasibility work (body unchanged). |
 | `tests/` | Converter tests and fictional fixtures. Atlas-side coverage is `Prototype/atlas-tests/08-datasets.mjs`. |
 | `work/`, `packs/`, `raw/` | Git-ignored. Intermediates, generated packs, anything downloaded. |
 

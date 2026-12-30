@@ -1,58 +1,33 @@
-# Documentation map
+# Documentation
 
-Start with the root [`README.md`](../README.md) for what the project is. This page says which
-document answers which question, and whether it is **current** (kept true) or a **record**
-(true when written, kept for the reasoning, not updated).
+Start with the root [`README.md`](../README.md) for what the project is, and
+[`../CLAUDE.md`](../CLAUDE.md) for how to work in the repo. Every other document lives in this
+tree, in exactly one topic folder. Each folder's `README.md` lists what is in it.
 
-## Read these first
+## Where to read about something
 
-| Document | Answers | Status |
+| If you want to know about… | Read | Folder |
 |---|---|---|
-| [`spec/CONTEXT.md`](spec/CONTEXT.md) | What do the project's words mean (segment, tag, M/D/V, calibration…)? Which old terms to avoid? | current |
-| [`spec/SPEC.md`](spec/SPEC.md) | What is Luna supposed to do? 30 user stories, module decisions, testing philosophy | current, with known drift (see below) |
-| [`../CLAUDE.md`](../CLAUDE.md) | How to work in this repo: commands, rules, pitfalls | current |
-| [`DECISIONS.md`](DECISIONS.md) | What has the owner decided about repo-wide questions, and why? | current |
-| [`CLEANUP_ROADMAP.md`](CLEANUP_ROADMAP.md) | What is left of the cleanup, in what order? | current |
+| What the project's words mean, what Luna is meant to do, the planning decisions (T1–T7) | [`project/`](project/README.md) | `CONTEXT.md`, `SPEC.md`, `map.md`, `decisions/` |
+| How bumps are detected: the current detector, its three copies, the parity check, how a new detector plugs in, how to get the old one back | [`detector/`](detector/README.md) | one folder per detector version: `v1/`, `v2/` |
+| The Android app: seams, session files, recording service, screens | [`application/`](application/README.md) | |
+| The Prototype Workbench (Review and Atlas) and its browser tests | [`workbench/`](workbench/README.md) | |
+| Road and contractor datasets, their sources and findings, and the shared test ride | [`data/`](data/README.md) | |
+| Repo-wide decisions, the cleanup plan, open tickets | [`development/`](development/README.md) | `DECISIONS.md`, `CLEANUP_ROADMAP.md`, `tickets/` |
 
-## Design records
+The code folders (`app/`, `Prototype/`, `Datasets/`, `fixtures/`, `tools/replay/`) keep only a
+short README or `CLAUDE.md` that points back here.
 
-| Document | What |
-|---|---|
-| [`spec/map.md`](spec/map.md) | The Luna wayfinder map: destination, resolved fog, what was deliberately not specified |
-| [`spec/decisions/T1`…`T7`](spec/decisions/) | The seven planning decisions behind SPEC.md: stack (T1), **architecture invariants (T2)**, map rendering (T3), background location (T4), pipeline modules (T5), Workbench modules (T6), app frontend (T7) |
-| [`notes/ROUGH_PATCH_NOTES.md`](notes/ROUGH_PATCH_NOTES.md) | How distance-based rough patches behave, known gaps, parked ideas |
-| [`analysis/ride-data-analysis.md`](analysis/ride-data-analysis.md) | Forensic replay of the first two real rides (Sep 2026) |
+## Conventions
 
-## Tickets
-
-[`tickets/README.md`](tickets/README.md) lists open and future work only (26: the M/D/V data
-model), the future scopes, says where the project stands, and how to get back to the
-current detector (`detector-v2-final` tag). Finished tickets were deleted on 2026-12-30; their
-verification notes below are the record, and the files themselves are in that tag.
-
-## Verification notes
-
-[`verification/`](verification/) holds one note per finished ticket: what was built, how it
-was checked, and what was found on the way. They are the evidence trail that the commit
-history and SPEC.md point at. Naming: `TICKET_NN_VERIFICATION.md` for the Android app,
-`PROTOTYPE_…` for the single-file Prototype,
-`CLEANUP_Sn.md` for the cleanup slices ([`CLEANUP_S1.md`](verification/CLEANUP_S1.md): the three
-detector copies and the golden file that proves they agree; [`CLEANUP_PRUNE.md`](verification/CLEANUP_PRUNE.md):
-what was deleted for the new detector, and why).
-
-## Elsewhere in the repo
-
-| Path | What |
-|---|---|
-| [`../Prototype/README.md`](../Prototype/README.md) | The single-file Workbench: section map and pitfalls |
-| [`../Prototype/atlas-tests/README.md`](../Prototype/atlas-tests/README.md) | Its browser test suites |
-| [`../Datasets/README.md`](../Datasets/README.md) | Contractor and road data for Atlas, and the rules for what may be committed |
-| [`../fixtures/`](../fixtures/README.md) | The trimmed real ride the test suites share |
-| [`../tools/replay/`](../tools/replay/) | Independent Python re-implementation of the detector, for forensic replay of real rides; `test_parity.py` checks it against the Kotlin golden file |
-
-## Known drift between SPEC.md and the code
-
-- The Workbench described in SPEC.md (Luna tickets 14–18) was built as the single-file
-  Prototype instead, and goes further than the spec in places.
-- `SPEC.md` predates tickets 20–29; the verification notes for those tickets describe what
-  changed (notably the gravity-deviation fix and the motion-gated calibration).
+- **Current or record.** A *current* document is kept true as the code changes (the folder
+  READMEs, `CONTEXT.md`, `DECISIONS.md`, the tickets tracker). A *record* (a verification note,
+  the ride analysis, T1–T7) was true when it was written and is kept for its reasoning; it is
+  not updated, so check its date against later notes.
+- **A verification note goes in the folder of what it verifies**: `TICKET_NN_VERIFICATION.md`
+  for a ticket, `CLEANUP_Sn.md` (in `development/`) for a cleanup slice, `PROTOTYPE_…` for the
+  Workbench. Detector notes go in the folder of the detector version they belong to.
+- **Versioned by folder.** A new detector gets its own folder under `detector/`; the old
+  version's folder stays as its record. Nothing is renumbered.
+- File names never change when a document moves, so a name you remember is a name `find` will
+  show you.

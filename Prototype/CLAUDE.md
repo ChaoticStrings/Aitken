@@ -2,13 +2,13 @@
 
 `workbench.html` is the review tool in real use: Review mode for a single session and Atlas for
 many sessions and datasets on a map. It is hand-edited, has no build step and no hidden source
-folder. Read `README.md` here for the section map before you edit.
+folder. Read `docs/workbench/README.md` for the section map before you edit.
 
 ## Editing
 
 - Find code by its `/* ===` banner name. Line numbers drift.
 - Keep new code inside the section it belongs to, and give any new section a banner (and a row
-  in `README.md`'s table). The mobile CSS and the mobile shell script are appended last on
+  in `docs/workbench/README.md`'s table). The mobile CSS and the mobile shell script are appended last on
   purpose, so they only ever add to what comes before them. Keep it that way.
 - Atlas exposes `window.AitkenAtlas` for the tests. If you rename something listed there,
   update the suites.

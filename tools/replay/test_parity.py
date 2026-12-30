@@ -1,4 +1,4 @@
-"""Detector parity, Python side (cleanup slice S1, docs/verification/CLEANUP_S1.md).
+"""Detector parity, Python side (cleanup slice S1, docs/development/CLEANUP_S1.md).
 
 Compares detector_v2_replay.replay() on the shared real-ride fixture with the golden file that
 the Kotlin reference writes (app/src/test/java/com/aitken/recording/DetectorParityTest.kt).

@@ -15,7 +15,7 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * Detector parity, Kotlin side (cleanup slice S1, `docs/verification/CLEANUP_S1.md`).
+ * Detector parity, Kotlin side (cleanup slice S1, `docs/development/CLEANUP_S1.md`).
  *
  * The detector exists in three copies: this app (the reference), the Prototype's `DSP MIRROR` and
  * `tools/replay/detector_v2_replay.py`. This test runs the real [RecordingPipeline], with the

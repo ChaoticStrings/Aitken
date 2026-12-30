@@ -56,7 +56,7 @@ sealed class PatchEvent {
  * [roughnessMemoryMs] for why that needs a guard).
  *
  * Known open problem, deliberately NOT solved here (see
- * `docs/notes/ROUGH_PATCH_NOTES.md`): periodic features such
+ * `docs/detector/v2/ROUGH_PATCH_NOTES.md`): periodic features such
  * as concrete-slab joints can keep a chain, or the sliding window, alive
  * for kilometres. Pure Kotlin.
  */
