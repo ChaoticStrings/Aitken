@@ -1,6 +1,6 @@
 # Cleanup slice S4 — Prototype Review mode
 
-Date 2026-12-30 · base `ee24ff0` (S3) · branch `claude/project-thread-k8j9m0`
+Date 2026-12-30 · base `417a5fe` (S3) · branch `claude/project-thread-k8j9m0`
 · scope: roadmap slice S4 (the Review `<script>` block of `Prototype/workbench.html`)
 
 ## What was done
