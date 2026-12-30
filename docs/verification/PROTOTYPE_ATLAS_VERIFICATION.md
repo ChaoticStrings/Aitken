@@ -29,7 +29,7 @@ TypeScript project). Review mode is untouched; Atlas is an additive second mode 
 ## Decisions, and why
 
 1. **`peak_m` has three meanings across generations.** V1.0 recorded raw `|vertical|` (≈ +9.81 of
-   gravity); V1.1+ record deviation from gravity (commit 67bc71d). Confirmed on the repo's real V1.1
+   gravity); V1.1+ record deviation from gravity (commit f4eb4fb). Confirmed on the repo's real V1.1
    fixture: the same segments re-derived as V1.0 read 18.23 / 25.25 / … vs 8.08 / 15.44 / … recorded
    (offset ≈ 9.8). Atlas therefore (a) detects the generation (`GENERATIONS` table), (b) for
    config-less bundles **probes the raw `sensor.csv`** to see which basis the recorded peaks match,

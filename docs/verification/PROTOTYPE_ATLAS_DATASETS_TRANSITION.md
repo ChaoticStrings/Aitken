@@ -1,6 +1,6 @@
 # Crater Feasibility → Atlas: transition — Verification
 
-Date: 2026-10-20. Base: `a25bd60` (the commit that merged Atlas). Companion to `PROTOTYPE_ATLAS_VERIFICATION.md`
+Date: 2026-10-20. Base: `7a0f27b` (the commit that merged Atlas). Companion to `PROTOTYPE_ATLAS_VERIFICATION.md`
 (Atlas itself) and `Datasets/README.md` (how to use what this added).
 
 ## Why

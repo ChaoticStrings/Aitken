@@ -53,7 +53,7 @@ required, drop its filters.
 
 ### Workbench v2 archived · confirmed
 The owner said "Yes, remove from main" on 2026-12-30. The code is kept in the annotated tag
-`workbench-v2-final` (commit `795c9d0`). `docs/plans/WORKBENCH_PLAN.md` and
+`workbench-v2-final` (commit `79b850b`; `795c9d0` before the history purge). `docs/plans/WORKBENCH_PLAN.md` and
 `docs/tickets/workbench-v2/` stay as a design record. The real-ride fixture moved to `fixtures/`
 first, because the Atlas suites and the replay depend on it. **Why:** the single-file Prototype
 overtook the rewrite. Keeping two review tools meant keeping two detector mirrors. **Rejected:**
@@ -61,12 +61,34 @@ deleting it without a tag, which would lose a cheap restore path; keeping it on 
 "paused", which keeps paying for CI and confuses newcomers.
 Restore with `git checkout workbench-v2-final -- workbench`.
 
-### Git history is left alone · confirmed
-The owner confirmed "Default is fine" on 2026-12-30. **Why:** the commit history is the TDD and
-verification record that the docs cite. The logcat removed from the tree (it held the test
-phone's serial number) and the old CARTO key therefore remain in old commits. If that ever has
-to change, use `git filter-repo` on those two items only, then force-push, and only with the
-owner's explicit yes.
+### Targeted history purge: logcat and old CARTO key · confirmed
+The owner first chose to leave history alone. They then left it to the agent's judgement, "If
+you deem it necessary … remove it with that force push", because the test phone is their daily
+device. Done on 2026-12-30. **Why:** the logcat held hardware identifiers for the phone and
+the network it was on. Identifiers like these can be linked to a person and a place, and a
+public repository keeps them permanently. **How:** `git filter-branch`
+removed the logcat from every commit and replaced the old key with `REMOVED`. Nothing else
+changed: commit messages, authors and dates are intact, and every tip tree is identical apart
+from those two items. `main`, `genspark_ai_developer`, this branch and the archive tag were
+force-pushed, and the merged `Update-android-ci.yml-to-use-'tools'-package` branch was
+deleted. Hashes cited in docs were updated; commit messages still quote the old ones.
+**Rejected:** squashing the history (it would destroy the TDD and verification record) and
+leaving it (a public, permanent link to a home location).
+**Limits:** GitHub keeps the old commits reachable through the read-only refs of PRs #1–#3 and
+by direct SHA until GitHub Support purges them. The one existing fork keeps its own copy. The owner has a local
+backup of the old history outside the repo (see `CLAUDE.local.md`); never push it.
+Old-to-new hashes for the commits the docs cite: `795c9d0`→`79b850b`, `a25bd60`→`7a0f27b`,
+`67bc71d`→`f4eb4fb`.
+
+### Secret scanning and push protection on · default
+Turned on 2026-12-30 (free for public repos), so GitHub blocks a push that contains a known key
+format.
+
+### The phone and where sessions live · confirmed
+The USB phone is the owner's daily device. Recorded sessions sync automatically from the phone
+to a local folder on the owner's computer through Syncthing (path in `CLAUDE.local.md`, which is
+not committed). That folder is read-only input for analysis and replay: never move files
+out of it, edit them, or copy them into the repo.
 
 ### Agents push branches; the owner merges · default
 Agents work on a branch and never push to `main`. Whether agents also open PRs is the owner's
@@ -74,5 +96,3 @@ call each time.
 
 ### Pending owner answers
 - **Licence**: the repo has none, so nobody can legally contribute yet.
-- **USB phone**: is it the daily device, and where do its session folders live? This must be
-  answered before any agent installs a build on it.

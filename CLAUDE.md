@@ -29,7 +29,7 @@ The project has one maintainer. The docs call the owner "Vision". The repo is **
 ./gradlew testDebugUnitTest            # ~110 JVM tests, no device
 ./gradlew :app:assembleDebug
 
-# Prototype browser suites: ~6 min, needs Chrome + python3
+# Prototype browser suites (10, plus opt-in 11 with ATLAS_DB=…): ~6 min, needs Chrome + python3
 cd Prototype/atlas-tests && npm ci && npm test        # or: npm test -- 02 05
 
 # Datasets
@@ -78,7 +78,8 @@ reasoning lives there. Quality is judged by reading samples, not by counting com
   `abs(vertical)`. Recorder V1.0 used the raw value, so Atlas rescales V1.0 peaks.
 - **Don't settle `peak_m` vs `rms_m`, or the M/D/V model, during cleanup.** Those are open
   research questions (ticket 26) and need a decision from the owner.
-- **The phone is real.** Never uninstall the app, clear its data or change `applicationId`
+- **The phone is the owner's daily device.** Recorded sessions sync from it to a local folder via
+  Syncthing (path in `CLAUDE.local.md`). Treat that folder as read-only. Never uninstall the app, clear its data or change `applicationId`
   (`com.chaotic.aitken`): any of these loses the sessions and the SAF folder grant. A debug
   keystore from a different machine makes the install fail, and the obvious fix is an uninstall,
   so stop and ask instead. Pull a backup with `adb` before any install.

@@ -18,7 +18,7 @@ folder. Read `README.md` here for the section map before you edit.
 ## Testing
 
 ```bash
-cd atlas-tests && npm ci && npm test            # all 10 suites, ~6 min, real headless Chrome
+cd atlas-tests && npm ci && npm test            # all suites, ~6 min, real headless Chrome
 npm test -- 05                                  # one suite while iterating
 ```
 

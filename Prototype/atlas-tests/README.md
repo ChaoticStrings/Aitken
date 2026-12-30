@@ -26,6 +26,7 @@ reader to prove the exported file is a genuine SQLite database; suite 08 also ru
 | 07-guards | second-tab warning, `javascript:` links and HTML in dataset fields are inert |
 | 08-datasets | runs the real converter (`Datasets/tools/make_packs.py`) on its fictional fixtures and imports the packs: blue/purple split incl. `unlocated`, Index rows for every contractor on a multi-award road, award cards, focus, search, provenance (retrieved/notes), hostile and oversized awards, persistence across a reload |
 | 09-mobile-atlas | 390×844 touch: sheet detents and scroll hand-off, flick-vs-tap and long-press paint selection, row action menu, card dismissal, uncovered-map fitting, real map pan/pinch, local search tap-vs-scroll; landscape and desktop restoration, A–Z navigation in both layouts, tablet portrait/light theme |
+| 11-real-db-import | opt-in, skipped unless `ATLAS_DB=/path/to/aitken-atlas.sqlite`: imports a real Atlas database through the UI and reconciles it against an independent `sqlite3` read, a reload and an export round-trip. Never commit that file |
 | 10-mobile-review | the real trimmed ride on touch: Items native scrolling on a short phone, sheet dragging and scroll hand-off, More/Signal scrims and Add popover, waveform pan/pinch without data edits, tap and long-press selection, phone rotation, tablet and desktop restoration |
 
 The mobile suites use Chromium's DevTools `Input.dispatchTouchEvent`, not synthetic DOM events.
