@@ -1664,125 +1664,6 @@ function recomputeRollingStd(vertical, windowSamples){
 }
 
 /* -------------------------------------------------------------------------
-   Metric-view computations (Part D). All are O(n) single-pass algorithms so
-   they stay responsive even on a 30+ minute, 200k-sample session.
-   ------------------------------------------------------------------------- */
-
-function estimateSampleRateHz(tSec){
-  const n = tSec.length; if(n<2) return 100;
-  const dts = new Float64Array(n-1);
-  for(let i=1;i<n;i++) dts[i-1] = tSec[i]-tSec[i-1];
-  const sorted = Array.from(dts).sort((a,b)=>a-b);
-  const median = sorted[Math.floor(sorted.length/2)];
-  return median>0 ? 1/median : 100;
-}
-
-// Trailing-window peak(|a|) and RMS(a), windowed in *time* (robust to the
-// jittery real sample rate this project already documented -- see
-// AndroidSensorStream). O(n) via a running sum-of-squares plus a monotonic
-// deque for the sliding-window maximum.
-function windowedPeakRMS(vertical, tSec, windowMs){
-  const n = vertical.length;
-  const peak = new Float64Array(n), rms = new Float64Array(n);
-  const span = Math.max(windowMs,1)/1000;
-  const dq = new Int32Array(n); let dqHead=0, dqTail=0;
-  let lo=0, sumSq=0;
-  for(let i=0;i<n;i++){
-    const av = Math.abs(vertical[i]);
-    sumSq += vertical[i]*vertical[i];
-    while(dqTail>dqHead && Math.abs(vertical[dq[dqTail-1]])<=av) dqTail--;
-    dq[dqTail++] = i;
-    while(tSec[i]-tSec[lo] > span){
-      sumSq -= vertical[lo]*vertical[lo];
-      if(dq[dqHead]===lo) dqHead++;
-      lo++;
-    }
-    const cnt = i-lo+1;
-    rms[i] = Math.sqrt(Math.max(sumSq,0)/Math.max(cnt,1));
-    peak[i] = Math.abs(vertical[dq[dqHead]]);
-  }
-  return {peak, rms};
-}
-
-// Rolling Vibration Dose Value over a trailing window: VDV = (sum a^4 dt)^0.25.
-// Units come out as m/s^1.75 (unusual but correct for VDV).
-function rollingVDV(vertical, tSec, windowMs){
-  const n = vertical.length;
-  const out = new Float64Array(n);
-  const span = Math.max(windowMs,1)/1000;
-  const dt = computeDt(tSec);
-  let lo=0, sum4=0;
-  for(let i=0;i<n;i++){
-    const a2 = vertical[i]*vertical[i];
-    sum4 += a2*a2*dt[i];
-    while(tSec[i]-tSec[lo] > span){ const a2l=vertical[lo]*vertical[lo]; sum4 -= a2l*a2l*dt[lo]; lo++; }
-    out[i] = Math.pow(Math.max(sum4,0), 0.25);
-  }
-  return out;
-}
-function totalVDV(vertical, tSec){
-  const dt = computeDt(tSec);
-  let sum4=0;
-  for(let i=0;i<vertical.length;i++){ const a2=vertical[i]*vertical[i]; sum4 += a2*a2*dt[i]; }
-  return Math.pow(Math.max(sum4,0), 0.25);
-}
-function computeDt(tSec){
-  const n=tSec.length; const dt=new Float64Array(n);
-  if(n===0) return dt;
-  dt[0] = n>1 ? Math.max(tSec[1]-tSec[0],1e-4) : 0.01;
-  for(let i=1;i<n;i++) dt[i] = Math.max(tSec[i]-tSec[i-1], 1e-4);
-  return dt;
-}
-function crestFactorSeries(peak, rms){
-  const n=peak.length; const out=new Float64Array(n);
-  for(let i=0;i<n;i++) out[i] = rms[i]>1e-6 ? peak[i]/rms[i] : 0;
-  return out;
-}
-// Exponentially time-weighted running RMS, ISO 2631-1's basis for MTVV.
-// Exact discretization (k = 1-e^(-dt/tau)) so irregular sample spacing
-// doesn't bias the time constant the way a fixed-alpha EMA would.
-function runningRmsEMA(vertical, tSec, tauMs){
-  const n=vertical.length; const out=new Float64Array(n);
-  const tau = Math.max(tauMs,1)/1000;
-  if(n===0) return out;
-  let emaSq = vertical[0]*vertical[0];
-  out[0] = Math.sqrt(emaSq);
-  for(let i=1;i<n;i++){
-    const dt = Math.max(tSec[i]-tSec[i-1], 1e-4);
-    const k = 1-Math.exp(-dt/tau);
-    emaSq += k*(vertical[i]*vertical[i]-emaSq);
-    out[i] = Math.sqrt(Math.max(emaSq,0));
-  }
-  return out;
-}
-// Standard RBJ-cookbook 2nd-order band-pass, constant skirt gain (peak
-// gain = Q). fs is estimated from the data, not assumed, per this
-// project's own finding that real sample rate drifts from the nominal 100Hz.
-function biquadBandpass(vertical, tSec, freqHz, Q, gainDb){
-  const n=vertical.length; const out=new Float64Array(n);
-  const fs = estimateSampleRateHz(tSec);
-  const w0 = 2*Math.PI*Math.min(Math.max(freqHz,0.1), fs*0.45)/fs;
-  const alpha = Math.sin(w0)/(2*Math.max(Q,0.05));
-  const cosw0 = Math.cos(w0);
-  const b0=alpha, b1=0, b2=-alpha, a0=1+alpha, a1=-2*cosw0, a2=1-alpha;
-  const B0=b0/a0, B1=b1/a0, B2=b2/a0, A1=a1/a0, A2=a2/a0;
-  const gain = Math.pow(10, gainDb/20);
-  let x1=0,x2=0,y1=0,y2=0;
-  for(let i=0;i<n;i++){
-    const x0=vertical[i];
-    const y0=B0*x0+B1*x1+B2*x2-A1*y1-A2*y2;
-    out[i]=y0*gain;
-    x2=x1; x1=x0; y2=y1; y1=y0;
-  }
-  return out;
-}
-function hybridSeries(peak, rms, alpha){
-  const n=peak.length; const out=new Float64Array(n);
-  for(let i=0;i<n;i++) out[i] = alpha*peak[i]+(1-alpha)*rms[i];
-  return out;
-}
-
-/* -------------------------------------------------------------------------
    Detection-tunable simulation: the v2 detector (tickets 28-29), mirrored
    from the Kotlin reference, which wins any disagreement:
      NoiseFloorCalibrator (with LongitudinalMotionWatcher and SlidingMean),
@@ -1937,6 +1818,125 @@ function simulateDetector(vertical, tNs, gz, gps, tunables){
 }
 
 
+
+/* -------------------------------------------------------------------------
+   Metric-view computations (Part D). All are O(n) single-pass algorithms so
+   they stay responsive even on a 30+ minute, 200k-sample session.
+   ------------------------------------------------------------------------- */
+
+function estimateSampleRateHz(tSec){
+  const n = tSec.length; if(n<2) return 100;
+  const dts = new Float64Array(n-1);
+  for(let i=1;i<n;i++) dts[i-1] = tSec[i]-tSec[i-1];
+  const sorted = Array.from(dts).sort((a,b)=>a-b);
+  const median = sorted[Math.floor(sorted.length/2)];
+  return median>0 ? 1/median : 100;
+}
+
+// Trailing-window peak(|a|) and RMS(a), windowed in *time* (robust to the
+// jittery real sample rate this project already documented -- see
+// AndroidSensorStream). O(n) via a running sum-of-squares plus a monotonic
+// deque for the sliding-window maximum.
+function windowedPeakRMS(vertical, tSec, windowMs){
+  const n = vertical.length;
+  const peak = new Float64Array(n), rms = new Float64Array(n);
+  const span = Math.max(windowMs,1)/1000;
+  const dq = new Int32Array(n); let dqHead=0, dqTail=0;
+  let lo=0, sumSq=0;
+  for(let i=0;i<n;i++){
+    const av = Math.abs(vertical[i]);
+    sumSq += vertical[i]*vertical[i];
+    while(dqTail>dqHead && Math.abs(vertical[dq[dqTail-1]])<=av) dqTail--;
+    dq[dqTail++] = i;
+    while(tSec[i]-tSec[lo] > span){
+      sumSq -= vertical[lo]*vertical[lo];
+      if(dq[dqHead]===lo) dqHead++;
+      lo++;
+    }
+    const cnt = i-lo+1;
+    rms[i] = Math.sqrt(Math.max(sumSq,0)/Math.max(cnt,1));
+    peak[i] = Math.abs(vertical[dq[dqHead]]);
+  }
+  return {peak, rms};
+}
+
+// Rolling Vibration Dose Value over a trailing window: VDV = (sum a^4 dt)^0.25.
+// Units come out as m/s^1.75 (unusual but correct for VDV).
+function rollingVDV(vertical, tSec, windowMs){
+  const n = vertical.length;
+  const out = new Float64Array(n);
+  const span = Math.max(windowMs,1)/1000;
+  const dt = computeDt(tSec);
+  let lo=0, sum4=0;
+  for(let i=0;i<n;i++){
+    const a2 = vertical[i]*vertical[i];
+    sum4 += a2*a2*dt[i];
+    while(tSec[i]-tSec[lo] > span){ const a2l=vertical[lo]*vertical[lo]; sum4 -= a2l*a2l*dt[lo]; lo++; }
+    out[i] = Math.pow(Math.max(sum4,0), 0.25);
+  }
+  return out;
+}
+function totalVDV(vertical, tSec){
+  const dt = computeDt(tSec);
+  let sum4=0;
+  for(let i=0;i<vertical.length;i++){ const a2=vertical[i]*vertical[i]; sum4 += a2*a2*dt[i]; }
+  return Math.pow(Math.max(sum4,0), 0.25);
+}
+function computeDt(tSec){
+  const n=tSec.length; const dt=new Float64Array(n);
+  if(n===0) return dt;
+  dt[0] = n>1 ? Math.max(tSec[1]-tSec[0],1e-4) : 0.01;
+  for(let i=1;i<n;i++) dt[i] = Math.max(tSec[i]-tSec[i-1], 1e-4);
+  return dt;
+}
+function crestFactorSeries(peak, rms){
+  const n=peak.length; const out=new Float64Array(n);
+  for(let i=0;i<n;i++) out[i] = rms[i]>1e-6 ? peak[i]/rms[i] : 0;
+  return out;
+}
+// Exponentially time-weighted running RMS, ISO 2631-1's basis for MTVV.
+// Exact discretization (k = 1-e^(-dt/tau)) so irregular sample spacing
+// doesn't bias the time constant the way a fixed-alpha EMA would.
+function runningRmsEMA(vertical, tSec, tauMs){
+  const n=vertical.length; const out=new Float64Array(n);
+  const tau = Math.max(tauMs,1)/1000;
+  if(n===0) return out;
+  let emaSq = vertical[0]*vertical[0];
+  out[0] = Math.sqrt(emaSq);
+  for(let i=1;i<n;i++){
+    const dt = Math.max(tSec[i]-tSec[i-1], 1e-4);
+    const k = 1-Math.exp(-dt/tau);
+    emaSq += k*(vertical[i]*vertical[i]-emaSq);
+    out[i] = Math.sqrt(Math.max(emaSq,0));
+  }
+  return out;
+}
+// Standard RBJ-cookbook 2nd-order band-pass, constant skirt gain (peak
+// gain = Q). fs is estimated from the data, not assumed, per this
+// project's own finding that real sample rate drifts from the nominal 100Hz.
+function biquadBandpass(vertical, tSec, freqHz, Q, gainDb){
+  const n=vertical.length; const out=new Float64Array(n);
+  const fs = estimateSampleRateHz(tSec);
+  const w0 = 2*Math.PI*Math.min(Math.max(freqHz,0.1), fs*0.45)/fs;
+  const alpha = Math.sin(w0)/(2*Math.max(Q,0.05));
+  const cosw0 = Math.cos(w0);
+  const b0=alpha, b1=0, b2=-alpha, a0=1+alpha, a1=-2*cosw0, a2=1-alpha;
+  const B0=b0/a0, B1=b1/a0, B2=b2/a0, A1=a1/a0, A2=a2/a0;
+  const gain = Math.pow(10, gainDb/20);
+  let x1=0,x2=0,y1=0,y2=0;
+  for(let i=0;i<n;i++){
+    const x0=vertical[i];
+    const y0=B0*x0+B1*x1+B2*x2-A1*y1-A2*y2;
+    out[i]=y0*gain;
+    x2=x1; x1=x0; y2=y1; y1=y0;
+  }
+  return out;
+}
+function hybridSeries(peak, rms, alpha){
+  const n=peak.length; const out=new Float64Array(n);
+  for(let i=0;i<n;i++) out[i] = alpha*peak[i]+(1-alpha)*rms[i];
+  return out;
+}
 
 /* =========================================================================
    STATE
