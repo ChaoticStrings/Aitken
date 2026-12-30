@@ -13,15 +13,6 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 
-// TODO [CALIBRATE build]: this file needs
-//   implementation("com.google.android.gms:play-services-location:<version>")
-// added to app/build.gradle.kts before it will compile. Left unpinned
-// deliberately — resolve the current version locally (Android Studio's
-// dependency suggestion, or `./gradlew :app:dependencies`) rather than trust a
-// guessed version here; a wrong pin breaks the build silently. The interface,
-// fake, and their tests in this package don't depend on this file and are
-// unaffected either way.
-
 /**
  * Production GpsProvider backed by FusedLocationProviderClient.
  *

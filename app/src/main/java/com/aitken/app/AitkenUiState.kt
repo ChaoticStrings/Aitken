@@ -35,13 +35,6 @@ object AitkenUiState {
     val waveform: SnapshotStateList<LiveSample> = mutableStateListOf()
     val recentSegments: SnapshotStateList<ClosedSegment> = mutableStateListOf()
     val lastTagResult = mutableStateOf<String?>(null)
-    /**
-     * Removed from the UI (ticket 23) -- was a static "—" placeholder no
-     * code ever wrote to. Kept here, commented out, for ticket 13 (Auto-
-     * tagging integration) to wire to a real ClassifierRunner score:
-     *
-     * val confidenceLabel = mutableStateOf("—")
-     */
     /** 0f..1f progress through the CALIBRATING phase — see RecordingPipeline.onCalibrationProgress. */
     val calibrationProgress = mutableStateOf(0f)
     /** What the session is detecting with (M and D thresholds), null until calibration/warm-up completes. */

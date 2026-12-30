@@ -7,6 +7,11 @@ rider tag them late, after a bump, once both hands are free again. The Prototype
 datasets on one map ("Atlas"). Later phases (Aitken classification, Crater community map, Artemis
 reporting to authorities) are design-only; don't build toward them unasked.
 
+**Where things stand (2026-12-30):** still the Luna phase. The owner is designing a new
+road-surface detector to replace the current one (v2). Until it lands, the current detector
+stays on `main` and works; the `detector-v2-final` tag is the way back to it. Open work is in
+`docs/tickets/README.md`.
+
 The project has one maintainer. The docs call the owner "Vision". The repo is **public**.
 
 ## Repo map: what is live
@@ -19,7 +24,7 @@ The project has one maintainer. The docs call the owner "Vision". The repo is **
 | `Datasets/` | Python tools that turn contractor and road data into Atlas packs | live, see `Datasets/CLAUDE.md` |
 | `tools/replay/` | Independent Python re-implementation of the detector, for forensic replay | live |
 | `fixtures/` | The one trimmed real ride that the test suites share | live, see `fixtures/README.md` |
-| `docs/` | Spec, design records, tickets, verification notes | start at `docs/README.md` |
+| `docs/` | Spec, design records, open tickets, verification notes | start at `docs/README.md` |
 
 ## Commands
 
@@ -91,8 +96,9 @@ reasoning lives there. Quality is judged by reading samples, not by counting com
   (`com.chaotic.aitken`): any of these loses the sessions and the SAF folder grant. A debug
   keystore from a different machine makes the install fail, and the obvious fix is an uninstall,
   so stop and ask instead. Pull a backup with `adb` before any install.
-- **Ticket files' `Status:` lines are stale.** The real status is in the tracker READMEs under
-  `docs/tickets/`.
+- **Ticket status lives in `docs/tickets/README.md`**, which lists open and future work only.
+  Finished tickets were deleted on 2026-12-30 (they are in the `detector-v2-final` tag); their
+  verification notes in `docs/verification/` are the record.
 - **Path filters in CI** are only safe because no branch protection exists. If a check becomes
   required, remove its filters, or a skipped check will block merging.
 

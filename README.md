@@ -180,9 +180,9 @@ depends on.
 The pipeline above runs end-to-end on a real device: continuous foreground-service
 recording (screen can be off), live waveform and tag buttons, GPS-backed segments,
 and a confirm-before-stop safeguard so an accidental tap can't split one ride into
-two. The current work is tuning it — getting the detector's sense of "how bad was
-that" to line up with what actually happened on the road, rather than with a
-placeholder number.
+two. The next step is a new detector: a road-surface detector is being designed to
+replace the current one. The current detector stays in the app until then, and the
+`detector-v2-final` tag keeps a way back to it if the new one doesn't work out.
 
 ---
 
@@ -290,9 +290,9 @@ self-contained HTML file (`Prototype/workbench.html`), no build step, no install
   recorded accelerometer values, drawn alongside the on-device numbers as a sanity
   check that the two agree.
 - **A calibration/detector simulator.** Re-run the *same* detection logic shown
-  above, in-browser, against different threshold values, and see a diff (added /
-  removed / moved / unchanged) against the segments actually recorded — without
-  needing to re-ride anything.
+  above, in-browser, with different tunables, and see the simulated segments as an
+  overlay next to the ones actually recorded, without needing to re-ride anything. A
+  test suite checks that it finds exactly what the app's own detector finds.
 - **Data-quality warnings on load** — a dedicated tab flags things like sensor
   gaps, missing gyro coverage, or missing GPS speed before you sink time into
   reviewing a session that's incomplete.
@@ -319,11 +319,9 @@ self-contained file). Serving it over HTTP rather than opening it directly with
 `file://` matters here — a few browser features the tool relies on (local file
 drag-and-drop, some storage APIs) don't behave consistently under `file://`.
 
-A more structured rewrite — TypeScript, a real component tree, a proper
-undo/redo journal instead of a snapshot stack — is being scaffolded separately in
-`workbench/`, but it stopped at its third ticket and was archived in December 2026
-(the `workbench-v2-final` tag; its plan stays in `docs/plans/`). The file above is the
-real tool; [`Prototype/README.md`](Prototype/README.md) maps its sections.
+A TypeScript rewrite was started in December 2026 and archived after its third ticket (the
+`workbench-v2-final` tag). The file above is the real tool;
+[`Prototype/README.md`](Prototype/README.md) maps its sections.
 
 ---
 

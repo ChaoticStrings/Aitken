@@ -10,6 +10,36 @@ otherwise be re-asked in a later session.
 
 ---
 
+## D-2026-12-30 · Pruning for a new detector
+
+### The current detector is tagged `detector-v2-final` · default (the owner asked for a way back)
+The owner is designing a new road-surface detector and wants a way back to today's if it
+fails. The annotated tag `detector-v2-final` marks `main` right after S1 (commit `03d95c0`), with
+all three detector copies proven equal. The current detector stays on `main` until a
+replacement lands. **Rejected:** a long-lived branch (it drifts and needs merging; a tag is
+fixed and free); deleting the current detector now (the app would stop working before its
+replacement exists).
+
+### Only open and future work stays in `docs/tickets/` · default (the owner asked for the pruning)
+The owner asked to discard anything not immediately useful or outdated, keeping broad future
+scopes. Deleted: finished and superseded tickets (verification notes are the record), the
+Workbench v2 plan, tickets and notes, the applied patch in `docs/archive/`, and tickets 25 and 27,
+which served the current detector's tuning. Kept: 26 (the M/D/V data model, which any new
+detector needs) and the T1–T7 decision records,
+`SPEC.md`, `map.md` and the ride analysis, which still explain why the live code is the way it
+is. **Rejected:** moving deleted files into an archive folder in the tree (the tag already keeps
+them, and an archive folder is exactly the clutter being removed).
+
+### Auto-tagging stays a scope, not tickets · confirmed
+The owner: auto-tagging is still the next natural step, but only once a detector separates road
+features to their satisfaction, and not in the shape tickets 09 (`ClassifierRunner`) and 13
+described. Both were deleted; `docs/tickets/README.md` keeps auto-tagging as a future scope.
+`ClassifierConfigLoader` stays: it is a T2 seam and costs nothing while unread.
+
+### The owner's open questions from S1 are on hold · confirmed
+Keeping V1.x simulation in Review, and a synthetic second parity fixture: both wait for the
+new detector. Building either for the current one would be wasted.
+
 ## D-2026-12-30 · Slice S1: one detector, proven equal everywhere
 
 ### Detector parity runs through one golden file that Kotlin writes · default
@@ -87,7 +117,7 @@ required, drop its filters.
 ### Workbench v2 archived · confirmed
 The owner said "Yes, remove from main" on 2026-12-30. The code is kept in the annotated tag
 `workbench-v2-final` (commit `79b850b`; `795c9d0` before the history purge). `docs/plans/WORKBENCH_PLAN.md` and
-`docs/tickets/workbench-v2/` stay as a design record. The real-ride fixture moved to `fixtures/`
+`docs/tickets/workbench-v2/` stayed as a design record until the pruning above deleted them. The real-ride fixture moved to `fixtures/`
 first, because the Atlas suites and the replay depend on it. **Why:** the single-file Prototype
 overtook the rewrite. Keeping two review tools meant keeping two detector mirrors. **Rejected:**
 deleting it without a tag, which would lose a cheap restore path; keeping it on `main` as

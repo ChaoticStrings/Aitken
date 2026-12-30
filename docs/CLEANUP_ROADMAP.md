@@ -33,8 +33,8 @@ every test suite green (Android, Atlas, Datasets, replay), and a note in `docs/v
 ## Waiting on the owner
 
 - [ ] **Licence**, then a short "Contributing" section in the README.
-- [ ] **Phone details** (daily device? where its sessions live?) before any on-device work.
-- [ ] Open PR #3 (`genspark_ai_developer`, an Atlas A–Z scroll fix): merge or close.
+- [x] **Phone details**: the daily device; sessions sync to a local folder (`DECISIONS.md`).
+- [x] PR #3 (an Atlas A–Z scroll fix): merged.
 
 ## Slices
 
@@ -49,17 +49,28 @@ The detector math exists in three places: Kotlin (`app/…/segment`, `…/dsp`),
   `RollingStats`). `TICKET_01_VERIFICATION.md` says they were ported, but they never reached the repo.
 - [x] **Done when** changing one constant in Kotlin turns the parity checks red: verified with
   `NoiseFloorCalibrator.settleMs`.
-- Follow-up, not in S1: a synthetic fixture that exercises what the real ride doesn't (a turn
-  during calibration, a GPS gap, a session shorter than calibration).
+- On hold (owner, 2026-12-30): a synthetic second fixture. It waits for the new detector.
 
-### S2 · Detection core readable (`segment/`, `dsp/`, `tagging/`)
+### P · Pruning for a new detector (done 2026-12-30)
+The owner is designing a new road-surface detector and asked for a clean project to try it in.
+Note: `docs/verification/CLEANUP_PRUNE.md`.
+- [x] Tag `detector-v2-final` as the way back to the current detector.
+- [x] Delete finished, superseded and archived tickets, plans and patches; keep open and future
+  work in one tracker, `docs/tickets/README.md`.
+- [x] Drop stale build TODOs and the ticket 23 leftover (`confidenceLabel`) from the app.
+
+**What the new direction changes below:** work that only polishes the current detector is
+dropped, because that detector is due to be replaced. Work on code every detector shares
+stays.
+
+### S2 · Shared detection plumbing readable (`dsp/`, `tagging/`)
 KDoc on every public type, written to the comment standard in `CLAUDE.md` (why, units, edge
-cases), in the vocabulary of `CONTEXT.md`. Pure-logic code only, so the risk is low.
+cases), in the vocabulary of `CONTEXT.md`. `segment/` is left as it is: the new detector will
+replace most of it, and it gets its KDoc when it lands.
 
 ### S3 · Recording path and app UI (`recording/`, `app/`, `storage/`, `sensor/`, `location/`)
 `AitkenSessionScreen.kt` (700 lines) and `SettingsScreen.kt` need splitting along their natural
-seams. Ticket 23's leftover (`confidenceLabel` hidden but still present) gets deleted. Check on
-the phone, after a session backup.
+seams. Check on the phone, after a session backup.
 
 ### S4 · Prototype Review mode
 Comment and tidy the Review `<script>` block section by section, and keep the section map in
@@ -71,9 +82,9 @@ someone who has never seen the feasibility project (the owner called the current
 abomination"), and check it against `SOURCE_REGISTER.md` and `DATA_LEDGER.md`.
 
 ### S6 · Docs tell the truth
-Bring `SPEC.md` up to date with tickets 20–29 (or mark the sections it no longer governs).
-Fold the field-feedback statuses into ticket files, trim the root README's "In this repo"
-tree, and give the verification notes a consistent header (date, base commit, scope).
+Mark the `SPEC.md` sections that tickets 20–29 changed instead of rewriting them (the new
+detector will change them again). Trim the root README's "In this repo" tree, and give the
+verification notes a consistent header (date, base commit, scope).
 
 ## Acceptance checks (run at the end of every slice)
 

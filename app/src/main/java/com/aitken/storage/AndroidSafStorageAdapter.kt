@@ -1,14 +1,5 @@
 package com.aitken.storage
 
-// TODO [build]: needs androidx.documentfile:documentfile:1.1.0 added to
-//   app/build.gradle.kts before this file compiles. Chosen from a live check
-//   of Google's current release notes (developer.android.com/jetpack/androidx/
-//   releases/documentfile), not guessed — same discipline as the play-services
-//   pin in AndroidGpsProvider.kt, just with a source checked this time so it
-//   shouldn't need a round-trip. SafStorageAdapter, SafFolderGrant, their
-//   fakes, and all fake-backed tests in this package are unaffected either
-//   way.
-
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile

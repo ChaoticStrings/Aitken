@@ -94,51 +94,17 @@ An accelerometer axis sitting at its saturation limit (`Sensor.getMaximumRange()
 Anything above that on the graph is the *clipped spectrum* — real motion the sensor
 could not report.
 
-## Workbench v2 (added in ticket 01, WORKBENCH_PLAN.md §2)
+## Prototype Workbench
 
-**Source Bundle**:
-The immutable set of files a session was imported from (`sensor.csv`, `gps.csv`,
-`segments.csv`, `labels.csv`, optional `config.json`, optional `review.json`),
-identified by a content hash. The Workbench never mutates it.
-
-**Journal**:
-The append-only, ordered list of Edits applied to a Source Bundle. Current
-session state is always `reduce(source, journal[0..cursor])`. Undo moves the
-cursor back; redo moves it forward; a new Edit after undo truncates the tail.
-
-**Edit**:
-One atomic, serialisable change to segments or tags (`SegmentMove`,
-`TagRelabel`, `AdoptSimulation`, …). Has a `kind`, a `payload`, a wall-clock
-`ts`, and an `origin` (`manual | queue | bulk | adopt | tighten`).
-_Avoid_: "action", "command", "operation".
-
-**Review Item**:
-One thing the Queue thinks needs a human decision: an untagged high-M segment,
-an unmatched tag, an inconsistent range pair, a segment whose recomputed peak
-disagrees with the recorded one, etc. Has a `kind`, a `severity`, a `target`
-(segId or tagId), and a `resolution` (`open | confirmed | dismissed`).
-Confirming/dismissing is itself an Edit (`ReviewResolve`), so it is undoable and
-survives reload.
+The vocabulary of the archived Workbench v2 (Journal, Edit, Review Item, Panel and so on) was
+removed with it on 2026-12-30; it is in the `workbench-v2-final` tag. These two terms are live:
 
 **Clean Bundle**:
-The export: pass-through raw files + Workbench-written `segments.csv`,
-`labels.csv`, `review.json`. Distinct from a Source Bundle by the presence of
-`review.json`.
+What Review exports after a session has been checked: the raw files passed through, plus
+Workbench-written `segments.csv` and `labels.csv`. Atlas prefers a clean bundle over the plain
+recording of the same ride.
 
 **Simulation**:
-A non-destructive re-run of the detector over the session's vertical signal
-with user-chosen Tunables. Produces candidate segments and a **Simulation Diff**
-(added / removed / moved / unchanged vs. current segments). Never touches state
-until adopted via an `AdoptSimulation` Edit.
-
-**Channel**:
-One plottable time series over the sensor timebase (vertical, jerk, accel X,
-recomputed vertical, windowed RMS, …). Provided by a `ChannelProvider`.
-
-**Layout**:
-The serialised arrangement of Panels (which panel is where, sizes, tab groups,
-floating). Distinct from session state; persisted per device.
-
-**Panel**:
-One dockable UI region with a stable `PanelId`: `waveform`, `minimap`, `queue`,
-`inspector`, `map`, `tree`, `tunables`, `report`.
+A non-destructive re-run of the detector over a session's vertical signal with user-chosen
+Tunables (Review's "Simulate"), drawn as an overlay. It never changes the recorded segments.
+Atlas suite 12 checks that it finds what the Kotlin detector finds.

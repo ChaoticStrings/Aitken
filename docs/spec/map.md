@@ -35,11 +35,11 @@ research now rather than full downstream design. Done when ready to hand to
   are each their own future wayfinder effort. The lock-in risk that motivated designing
   them now instead is mitigated by named research (T3, T4) plus architecture invariants
   (T2), not by full downstream design.
-- [Feasibility: map rendering](./issues/T3-map-rendering-feasibility.md) — Google Maps
+- [Feasibility: map rendering](./decisions/T3-map-rendering-feasibility.md) — Google Maps
   SDK for Android requires Play Services and has a thin offline story; Mapbox and
   osmdroid/OSM both support real offline tile packs and Play-Services-free builds.
   Recommendation: hide map rendering behind our own interface from day one.
-- [Feasibility: background location](./issues/T4-background-location-feasibility.md) —
+- [Feasibility: background location](./decisions/T4-background-location-feasibility.md) —
   Android 14+ requires a declared foreground service type plus
   `ACCESS_BACKGROUND_LOCATION` for continuous location in a foreground service — this
   is exactly Prototype 1's existing plan, no architecture change needed for Luna. The
@@ -47,7 +47,7 @@ research now rather than full downstream design. Done when ready to hand to
   foreground services against a "minimum scope" policy — a publishing-time risk to flag
   for that phase, not a Luna blocker.
 
-- [Architecture invariants (T2)](./issues/T2-architecture-invariants.md) — six
+- [Architecture invariants (T2)](./decisions/T2-architecture-invariants.md) — six
   ratified: scoped replaceability (map rendering, location, classifier loader),
   per-file schema versioning, solo-maintainable reworded around team/on-call rather
   than managed-services, no-network-required scoped to Aitken specifically, data
@@ -55,17 +55,17 @@ research now rather than full downstream design. Done when ready to hand to
   no third-party sharing without explicit action, and "architecture invariant" always
   spelled out in full.
 
-- [Module boundaries (T5)](./issues/T5-recording-pipeline-module-boundaries.md) —
+- [Module boundaries (T5)](./decisions/T5-recording-pipeline-module-boundaries.md) —
   closed. SegmentDetector fully pseudocoded (open-ended hysteresis, dual rolling-std
   windows, ten enumerated edge cases). Remaining modules kept at interface-table depth
   by explicit choice — lower risk, edge cases deferred to each module's own /tdd loop.
-- [Storage mechanism (T5)](./issues/T5-recording-pipeline-module-boundaries.md) —
+- [Storage mechanism (T5)](./decisions/T5-recording-pipeline-module-boundaries.md) —
   Storage Access Framework folder picker, not direct-path or MediaStore-into-Documents
   (the latter is undocumented platform behavior). Primary writes stay app-private;
   backup and classifier-config sync are decoupled, best-effort, through the same
   granted folder.
-- [Workbench structure (T6)](./issues/T6-workbench-module-structure.md) — closed.
-- [Front-end design (T7)](./issues/T7-aitken-frontend-design.md) — closed, adapting
+- [Workbench structure (T6)](./decisions/T6-workbench-module-structure.md) — closed.
+- [Front-end design (T7)](./decisions/T7-aitken-frontend-design.md) — closed, adapting
   Prototype 1's DebugScreen rather than redesigning.
 
 ## Not yet specified

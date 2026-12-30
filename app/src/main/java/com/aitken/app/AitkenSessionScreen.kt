@@ -176,9 +176,7 @@ fun AitkenSessionScreen() {
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
-                    // Confidence indicator removed here -- Aitken-phase (ticket 13's
-                    // ClassifierRunner), not Luna. AitkenUiState.confidenceLabel stays
-                    // commented out below, not deleted, for ticket 13 to pick back up.
+                    // A confidence indicator belongs here once auto-tagging exists.
                     SaveCalibrationRow(statusText = lastTagResult ?: "Ride safe.")
                 }
             }
