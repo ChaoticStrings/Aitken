@@ -37,7 +37,8 @@ was checked, and what was found on the way. They are the evidence trail that the
 history and SPEC.md point at. Naming: `TICKET_NN_VERIFICATION.md` for the Android app,
 `PROTOTYPE_…` for the single-file Prototype,
 `CLEANUP_Sn.md` for the cleanup slices ([`CLEANUP_S1.md`](verification/CLEANUP_S1.md): the three
-detector copies and the golden file that proves they agree).
+detector copies and the golden file that proves they agree; [`CLEANUP_PRUNE.md`](verification/CLEANUP_PRUNE.md):
+what was deleted for the new detector, and why).
 
 ## Elsewhere in the repo
 
