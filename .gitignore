@@ -51,6 +51,7 @@ session_*/
 /.idea/
 *.logcat
 *.log
+.toolchain/
 
 # ---- Claude Code: personal, machine-specific notes ------------------------------
 CLAUDE.local.md
