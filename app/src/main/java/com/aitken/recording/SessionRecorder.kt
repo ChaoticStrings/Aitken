@@ -51,7 +51,7 @@ import java.util.Locale
  * yet, and so this class stays decoupled from the tagging package in
  * general.
  *
- * [writeConfig] is the fifth file (ride-data-analysis-update.md §4):
+ * [writeConfig] is the fifth file (the 4 Sep 2026 ride analysis §4):
  * previously nothing recorded which [Tunables] were active for a session,
  * so a session's own detection behavior couldn't be reconstructed from its
  * data after the fact — §1's 12-vs-132-segment swing between two sessions
@@ -152,7 +152,7 @@ class SessionRecorder(private val sessionDir: File, flushEveryNRows: Int = 100) 
     /**
      * Writes `config.json`: the [Tunables] active for this session plus the
      * two thresholds [NoiseFloorCalibrator] actually derived from them,
-     * side by side — the sidecar ride-data-analysis-update.md §4 asks for.
+     * side by side — the sidecar that the 4 Sep 2026 ride analysis §4 asks for.
      * Call once, as soon as calibration completes; calling it again
      * overwrites the file (harmless in practice, since nothing about a
      * session's tunables or calibrated thresholds changes after that point

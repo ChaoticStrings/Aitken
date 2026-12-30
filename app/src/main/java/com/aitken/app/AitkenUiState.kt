@@ -56,7 +56,7 @@ object AitkenUiState {
     /**
      * How long (ms) the currently-open segment has been open, null while
      * IDLE/CALIBRATING or between segments. Feeds the long-segment warning
-     * banner (recommended pipeline fix #5, ride-data-analysis-update.md) —
+     * banner (recommended pipeline fix #5, the 4 Sep 2026 ride analysis) —
      * updated on every sensor sample by [AitkenRecordingService] from
      * [com.aitken.recording.RecordingPipeline.currentOpenSegment], the same
      * accessor the tap-matching path already uses.

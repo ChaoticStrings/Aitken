@@ -5,20 +5,18 @@ package com.aitken.app
  * and surfaced as sliders in the settings screen. Every field here is
  * `[CALIBRATE]` — a starting point, not a derived constant.
  *
- * Prototype 1's `docs/DEFAULT_CALIBRATION.md` is the template for how
- * these get properly audited once real Aitken ride data exists: measure a
- * noise floor and real event strengths from a real session, bound each
- * threshold between them, cite the evidence. That audit can't be done yet
- * because Aitken's `SegmentDetector` triggers off vertical-acceleration
- * *std* (a `RollingStats` window), not jerk-threshold like Prototype 1's
- * old model — a different signal, so Prototype 1's actual numbers don't
- * transfer, only its methodology does.
+ * Prototype 1's `docs/DEFAULT_CALIBRATION.md` (in the Crater repo, not here) is the template
+ * for auditing them once there is enough tagged ride data: measure a noise floor and real
+ * event strengths, bound each threshold between them, cite the evidence. Prototype 1 triggered
+ * on jerk; the v2 detector triggers on deviation from gravity, so Prototype 1's numbers don't
+ * transfer, only its method does.
  *
- * One real number worth carrying forward: that same audit measured the
- * device's *actual* sensor rate at 125.45 Hz, not the nominal 100 Hz this
- * codebase's window-size comments assume. Doesn't change any default here
- * (window sizes are sample-counted, not time-counted, so they self-adapt),
- * but worth knowing when reasoning about "how many ms is N samples."
+ * Every field is written into each session's `config.json`, so a session's detection can be
+ * reconstructed from its own files. A new tunable needs a default here, a slider in
+ * [SettingsDraft] and `SettingsScreen`, a key in [SettingsStore] and a `config.json` field.
+ * Time spans are in milliseconds and counted on the sensor clock, not in samples, so they mean
+ * the same on a phone that runs faster than the nominal 100 Hz (Prototype 1's audit measured
+ * one at 125.45 Hz).
  */
 data class Tunables(
     /** How long the quiet-road calibration phase runs before detection starts. */
@@ -58,7 +56,7 @@ data class Tunables(
     /**
      * A currently-open segment reads as "suspiciously long" on the live
      * session screen once it's been open this long (recommended pipeline
-     * fix #5, ride-data-analysis-update.md) — the live-screen counterpart
+     * fix #5, the 4 Sep 2026 ride analysis) — the live-screen counterpart
      * to that doc's forensic finding that a single road feature spanning
      * 5+ minutes (124056's 311s segment) should never happen and nothing
      * called attention to it while riding. 20s is well above any

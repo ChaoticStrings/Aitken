@@ -57,5 +57,6 @@ the `DSP MIRROR` section of `workbench.html` and `tools/replay/` from that tag.
 | v1 | [`v1/TICKET_04_VERIFICATION.md`](v1/TICKET_04_VERIFICATION.md) | The first `SegmentDetector`: a rolling-std trigger |
 | v1 | [`v1/TICKET_19_VERIFICATION.md`](v1/TICKET_19_VERIFICATION.md) | The first `NoiseFloorCalibrator` |
 | v1 | [`v1/ride-data-analysis.md`](v1/ride-data-analysis.md) | Forensic replay of the first two real rides (Sep 2026), which led to v2 |
+| v1 | *the 4 Sep 2026 ride analysis* (not in the repo) | The follow-up on sessions 124056 and 125553 (the 12-vs-132 segment swing, a 311 s stuck segment). Never committed; code comments cite it by section, and what it found is written next to each fix it led to: the `config.json` sidecar (§4), gravity-deviation severity (§5), the STOP confirmation (§3) and the long-segment warning (fix #5) |
 | v2 | [`v2/TICKET_28_29_VERIFICATION.md`](v2/TICKET_28_29_VERIFICATION.md) | Gravity-deviation peaks, motion-gated calibration, amplitude segments, distance-based rough patches |
 | v2 | [`v2/ROUGH_PATCH_NOTES.md`](v2/ROUGH_PATCH_NOTES.md) | How rough patches behave, known gaps, parked ideas |
