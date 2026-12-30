@@ -70,10 +70,12 @@ about anything. Recorded in `DECISIONS.md`. Note: [`CLEANUP_DOCS.md`](CLEANUP_DO
 dropped, because that detector is due to be replaced. Work on code every detector shares
 stays.
 
-### S2 · Shared detection plumbing readable (`dsp/`, `tagging/`)
+### S2 · Shared detection plumbing readable (`dsp/`, `tagging/`) (done 2026-12-30)
 KDoc on every public type, written to the comment standard in `CLAUDE.md` (why, units, edge
 cases), in the vocabulary of `CONTEXT.md`. `segment/` is left as it is: the new detector will
-replace most of it, and it gets its KDoc when it lands.
+replace most of it, and it gets its KDoc when it lands. Note: [`CLEANUP_S2.md`](CLEANUP_S2.md).
+- [x] KDoc for `GravityEstimator`, `Verticalizer`, `JerkFilter`, `RollingStats`, `TagMatcher`.
+- [x] `RollingStats` read low on smooth roads (float32 cancellation); fixed test first.
 
 ### S3 · Recording path and app UI (`recording/`, `app/`, `storage/`, `sensor/`, `location/`)
 `AitkenSessionScreen.kt` (700 lines) and `SettingsScreen.kt` need splitting along their natural

@@ -33,12 +33,33 @@ class RollingStatsTest {
 
     @Test
     fun `a constant signal has zero deviation, never NaN from float rounding`() {
-        // sumSq/n - mean^2 can go slightly negative in float arithmetic; it is clamped at 0.
+        // A naive sumSq/n - mean^2 goes slightly negative in float arithmetic and gives NaN.
         val r = RollingStats(windowSamples = 20)
         var last = r.push(9.81f)
         repeat(50) { last = r.push(9.81f) }
         assertEquals(9.81f, last.mean, 1e-4f)
         assertEquals(0f, last.std, 1e-3f)
+    }
+
+    @Test
+    fun `a quiet road after an hour of riding still reads its true deviation`() {
+        // Vertical sits near 9.81 m/s², so a running sum-of-squares in float32 loses the small
+        // variance to cancellation (96.2 − 96.2) and to drift from an hour of add-and-subtract.
+        // Measured on a simulated quiet road: 0.012 read for a true 0.048 m/s². 360,000 samples
+        // is one hour at 100 Hz.
+        val r = RollingStats(windowSamples = 20)
+        val rnd = java.util.Random(1)
+        val window = ArrayDeque<Double>()
+        var last = r.push(9.81f)
+        repeat(360_000) { i ->
+            val noise = if ((i / 6_000) % 2 == 0) 0.3 else 0.05
+            val v = (9.81 + rnd.nextGaussian() * noise).toFloat()
+            last = r.push(v)
+            window.addLast(v.toDouble()); if (window.size > 20) window.removeFirst()
+        }
+        val mean = window.average()
+        val trueStd = sqrt(window.sumOf { (it - mean) * (it - mean) } / window.size)
+        assertEquals(trueStd.toFloat(), last.std, 1e-3f)
     }
 
     @Test

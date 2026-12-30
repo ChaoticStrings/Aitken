@@ -3,17 +3,24 @@ package com.aitken.dsp
 import kotlin.math.sqrt
 
 /**
- * Projects raw acceleration onto the gravity direction, making the result
- * invariant to phone orientation.
+ * Turns a 3-axis reading into one number: acceleration along the gravity direction from
+ * [GravityEstimator], in m/s². That makes the signal the same whatever angle the phone sits at
+ * in its mount (architecture invariant, T2).
  *
- * Pure Kotlin. No Android imports.
+ * At rest the result is about +9.81 (an accelerometer reads +g upwards). A bump is a
+ * departure from that, so severity is measured as `abs(vertical − 9.81)`, never as
+ * `abs(vertical)`: recorder V1.0 used the raw value, and a quarter of its segments were scored
+ * wrong.
+ *
+ * Pure Kotlin.
  */
 class Verticalizer {
 
     /**
-     * @param accel 3-axis accelerometer reading in m/s^2.
-     * @param gravity 3-axis gravity estimate in m/s^2.
-     * @return signed vertical acceleration in m/s^2.
+     * @param accel x, y, z accelerometer reading in m/s².
+     * @param gravity x, y, z gravity estimate in m/s², same axes. Only its direction is used.
+     * @return signed vertical acceleration in m/s². 0 when [gravity] has no direction (all
+     *   zeros, as before any reading), rather than dividing by zero.
      */
     fun verticalComponent(accel: FloatArray, gravity: FloatArray): Float {
         require(accel.size == 3) { "accel must have 3 elements" }
