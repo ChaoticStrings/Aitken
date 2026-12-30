@@ -1,7 +1,11 @@
 # Crater Feasibility → Atlas: transition — Verification
 
-Date: 2026-10-20. Base: `7a0f27b` (the commit that merged Atlas). Companion to `PROTOTYPE_ATLAS_VERIFICATION.md`
-(Atlas itself) and `Datasets/README.md` (how to use what this added).
+Date 2026-10-20 · base `7a0f27b` (the commit that merged Atlas) · scope: moving Crater Feasibility's
+data, tools and findings into `Datasets/` and Atlas
+· record: true when written, not updated since
+
+Companion to `PROTOTYPE_ATLAS_VERIFICATION.md` (Atlas itself) and `Datasets/README.md`, now
+[`docs/data/datasets.md`](../data/datasets.md) (how to use what this added).
 
 ## Why
 

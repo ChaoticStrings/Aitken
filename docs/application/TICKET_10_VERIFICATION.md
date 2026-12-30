@@ -1,5 +1,8 @@
 # Ticket 10 — Continuous recording session, implementation notes
 
+Date 2026-08-28 · added in `7302a26` (no base recorded) · scope: ticket 10, the continuous recording session and foreground service
+· record: true when written, not updated since
+
 ## Prerequisite gap found and fixed
 `SensorStream`/`AndroidSensorStream` — Prototype 1's sensor seam — was
 never ported in any prior ticket. Ticket 01 only covered the four DSP

@@ -1,5 +1,8 @@
 # Tickets 28–29 — sensor readout & clipping graph; detector/calibration rebase
 
+Date 2026-10-15 · added in `4c210f0` (no base recorded) · scope: tickets 28–29, sensor readout and clipping graph; detector v2 and motion-gated calibration
+· record: true when written, not updated since
+
 Phase 1 (ticket 28): sensor ceiling/vendor/max-M readout, clipping drawn on the live graph.
 Phase 2 (ticket 29): calibration and detection rebased — items 1a, 1b, 2, 3, 4, 5, 6.
 

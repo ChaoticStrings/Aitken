@@ -1,5 +1,8 @@
 # Ticket 20 (+ ticket 11 correction) — implementation notes
 
+Date 2026-08-30 · added in `6329453` (no base recorded) · scope: ticket 20 (and a ticket 11 correction), `MainActivity` and runtime permissions
+· record: true when written, not updated since
+
 ## What prompted this
 Vision pointed out, correctly, that despite tickets 10 and 11 being
 "done," the app had no way to actually be opened — no `MainActivity`, no

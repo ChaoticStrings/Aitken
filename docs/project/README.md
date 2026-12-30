@@ -13,6 +13,6 @@ What Luna is, in the project's own words, and the planning that shaped it.
 
 - The Workbench described in SPEC.md (Luna tickets 14–18) was built as the single-file
   Prototype instead, and goes further than the spec in places ([`../workbench/`](../workbench/README.md)).
-- `SPEC.md` predates tickets 20–29. Their notes ([`../application/`](../application/README.md),
-  [`../detector/v2/`](../detector/v2/)) describe what changed, notably the gravity-deviation fix and
-  the motion-gated calibration.
+- `SPEC.md` predates tickets 20–29. Each section they changed carries a **Changed** note saying
+  what is true now and where to read more (marked in cleanup slice S6, not rewritten, since the
+  new detector will change those sections again).

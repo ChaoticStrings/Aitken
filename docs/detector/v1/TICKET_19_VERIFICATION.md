@@ -1,5 +1,8 @@
 # Ticket 19 — NoiseFloorCalibrator, implementation notes
 
+Date 2026-08-28 · added in `ad12bcf` (no base recorded) · scope: ticket 19, the first `NoiseFloorCalibrator`
+· record: true when written, not updated since
+
 ## Why this exists
 `SegmentDetector` (ticket 04) already took its thresholds as constructor
 parameters rather than hardcoding them — so it needed zero changes. What was

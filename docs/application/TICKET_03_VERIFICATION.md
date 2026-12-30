@@ -1,5 +1,8 @@
 # Ticket 03 — SafStorageAdapter, implementation notes
 
+Date 2026-08-26 · added in `80bdccc` (no base recorded) · scope: ticket 03, `SafStorageAdapter`, the storage seam
+· record: true when written, not updated since
+
 ## A process correction first
 Your build error path (`.../com/chaotic/aitken/AndroidGpsProvider.kt`) showed
 me something I'd missed: your real repo already has its own established

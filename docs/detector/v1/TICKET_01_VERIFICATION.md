@@ -1,5 +1,8 @@
 # Ticket 01 — port verification
 
+Date 2026-08-26 · added in `183c518` (no base recorded) · scope: ticket 01, the DSP chain ported from the Crater repo
+· record: true when written, not updated since
+
 ## What was done
 `GravityEstimator`, `Verticalizer`, `JerkFilter`, `RollingStats`, and their four
 test files were copied from the Crater repo's `com.crater.dsp` package into this

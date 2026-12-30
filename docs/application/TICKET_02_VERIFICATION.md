@@ -1,5 +1,8 @@
 # Ticket 02 — GpsProvider seam, implementation notes
 
+Date 2026-08-26 · added in `183c518` (no base recorded) · scope: ticket 02, the `GpsProvider` location seam and its fake
+· record: true when written, not updated since
+
 ## TDD sequence followed
 1. `GpsProvider.kt` — the interface + `GpsFix` value type (pure Kotlin).
 2. `FakeGpsProviderTest.kt` written first, red — describes the double's

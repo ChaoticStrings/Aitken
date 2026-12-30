@@ -1,5 +1,8 @@
 # Tickets 05 & 06 — SessionRecorder & TagMatcher, implementation notes
 
+Date 2026-08-28 · added in `ad12bcf` (no base recorded) · scope: tickets 05–06, `SessionRecorder` and `TagMatcher`
+· record: true when written, not updated since
+
 ## Integrity check (requested before starting)
 Full diff against your uploaded project zip: every file from tickets 01–03
 and 19 is byte-for-byte identical to what was delivered — no drift, no

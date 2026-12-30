@@ -27,6 +27,9 @@ short README or `CLAUDE.md` that points back here.
 - **A verification note goes in the folder of what it verifies**: `TICKET_NN_VERIFICATION.md`
   for a ticket, `CLEANUP_Sn.md` (in `development/`) for a cleanup slice, `PROTOTYPE_…` for the
   Workbench. Detector notes go in the folder of the detector version they belong to.
+- **Every verification note opens with one header**, under its title: the date, the commit it
+  was built on (`base`, or `added in` for notes older than the habit), its scope, and for
+  older notes the reminder that they are records.
 - **Versioned by folder.** A new detector gets its own folder under `detector/`; the old
   version's folder stays as its record. Nothing is renumbered.
 - File names never change when a document moves, so a name you remember is a name `find` will
