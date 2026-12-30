@@ -4374,20 +4374,24 @@ window.AitkenWB = { M_SCALE, peakToMScale, severityColor, labelColor, LABEL_COLO
    the small `window.AitkenWB` object it exports (M-scale, severity colours,
    toast), so nothing here can change how a single session is reviewed.
 
-   Layout of this block
-     A. utilities + shared state          E. contractor sources (importers,
-     B. recorder-format registry             Overpass resolver, matching)
-        (what each generation wrote)      F. map engine (Leaflet layers)
-     C. tolerant CSV/JSON parsers         G. sidebar UI (paint-select lists,
-     D. SQLite store (sql.js) + prefs        filters, index, regions, search)
-                                          H. detail cards, boot
+   Layout of this block (each banner says more; docs/workbench/README.md maps them all)
+     A.  utilities + shared state         E. contractor sources (importers,
+     B.  recorder-format registry            Overpass resolver, matching)
+         (what each generation wrote)     F. map engine (Leaflet layers: events,
+     C.  tolerant CSV/JSON parsers           routes, patches, roads, selection)
+     D.  session build / import           G. sidebar UI (lists, filters, index,
+     D2. SQLite store (sql.js) + prefs       regions, search)
+     D3. session / source DAO             H. detail cards
+                                          then IMPORT FLOWS and MODES, DROP, BOOT
    ========================================================================= */
 (function(){
 "use strict";
 const WB = window.AitkenWB;
 if(!WB){ console.warn('Atlas: Review script did not export AitkenWB; Atlas disabled.'); return; }
 
-/* ============================ A. UTILITIES ============================== */
+/* ============================ A. UTILITIES ==============================
+   DOM shortcuts, formatting, geometry (haversine, distance to a polyline, bounding
+   boxes, simplification), the tag-type table, and the shared Prefs and Model objects.  */
 
 const $  = (s,r)=>(r||document).querySelector(s);
 const $$ = (s,r)=>Array.from((r||document).querySelectorAll(s));
@@ -4533,7 +4537,10 @@ const GENERATIONS = [
 ];
 function generationById(id){ return GENERATIONS.find(g=>g.id===id)||GENERATIONS[GENERATIONS.length-1]; }
 
-/* =================== C. TOLERANT PARSERS ================================ */
+/* =================== C. TOLERANT PARSERS ================================
+   CSV that survives what real files contain: a BOM, CRLF or lone CR, quoted commas,
+   extra columns (kept) and missing ones (reported). Columns are found by header name
+   through B's registry, never by position.  */
 
 function splitLines(text){ if(text.charCodeAt(0)===0xFEFF) text=text.slice(1); return text.split(/\r\n|\n|\r/); }
 function splitCSVRow(line){
@@ -4570,7 +4577,8 @@ function parseTable(text, spec){
   return res;
 }
 
-/* ====================== gps helpers ===================================== */
+/* ====================== gps helpers =====================================
+   Cleaning fixes, position at a time, and the route between two times.  */
 
 function cleanGps(rows){
   const valid = rows.filter(r=>finite(r.t)&&finite(r.lat)&&finite(r.lon)&&Math.abs(r.lat)<=90&&Math.abs(r.lon)<=180&&!(r.lat===0&&r.lon===0));
@@ -4615,7 +4623,10 @@ function routePoints(g, minStepM){
   return out;
 }
 
-/* ====================== severity (peak basis aware) ===================== */
+/* ====================== severity (peak basis aware) =====================
+   A segment's M from its peak. Recorder V1.0 stored raw |vertical|, later ones the
+   deviation from 9.81. A session without config.json has its basis probed against its
+   own sensor.csv; raw peaks are rescaled to deviations while the normalise pref is on.  */
 
 /** M on the shared Workbench scale. V1.0 peaks include gravity; optionally bring them onto the deviation basis. */
 function peakDeviation(peak, basis){ if(!finite(peak)) return NaN; return (basis==='magnitude' && Prefs.normBasis) ? Math.max(0, peak-GRAVITY) : peak; }
@@ -4640,7 +4651,9 @@ function probeBasis(sensorText, segs){
   return { basis: eRaw<eDev?'magnitude':'deviation', eRaw, eDev, k, confident: Math.abs(eRaw-eDev)>0.12 };
 }
 
-/* ====================== D. SESSION BUILD / IMPORT ======================= */
+/* ====================== D. SESSION BUILD / IMPORT =======================
+   A dropped zip or folder into one session: files found by name, tables parsed,
+   events, ranges and stats derived. Raw rows are kept as recorded.  */
 
 function parseSessionDate(...names){
   for(const n of names){ const m=/session[_-]?(\d{4})(\d{2})(\d{2})[_-](\d{2})(\d{2})(\d{2})/i.exec(n||''); if(m) return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime(); }
@@ -4948,7 +4961,9 @@ const savePrefs = (function(){
   return function(hot){ savePrefsMirror(); if(!hot) dbSave(); };
 })();
 
-/* ====================== D3. SESSION / SOURCE DAO ======================== */
+/* ====================== D3. SESSION / SOURCE DAO ========================
+   Reading and writing sessions, regions and their metadata in the store, and
+   re-deriving M for every session when the scale changes.  */
 
 function applyScale(model){ for(const s of model.segs) s.m = mOfPeak(s.peak, model.meta.peakBasis); }
 function rescaleAll(){ Model.sessions.forEach(m=>{ if(m.segs) applyScale(m); }); }
@@ -4999,7 +5014,11 @@ function saveRegion(r){ Store.run('INSERT OR REPLACE INTO regions(id,name,s,w,n,
 function deleteRegion(id){ Store.run('DELETE FROM regions WHERE id=?',[id]); }
 function allRegions(){ return BUILTIN_REGIONS.concat(Model.regions); }
 
-/* ============== E. CONTRACTOR SOURCES: importers + resolver ============== */
+/* ============== E. CONTRACTOR SOURCES: importers + resolver ==============
+   Road and contractor data: aitken-datasource packs (docs/data/datasets.md),
+   GeoJSON, WKT-in-CSV and point files through a column-mapping dialog, and the Overpass
+   resolver that finds OSM geometry for roads that came without it. A name earns blue only
+   with supplied geometry or one unambiguous match.  */
 
 const NULLISH=/^(|na|n\/a|nan|null|none|nil|-|–|—|unknown|not available|not awarded|tbd)$/i;
 const cleanStr=(v)=>{ if(v==null) return ''; const s=String(v).replace(/\s+/g,' ').trim(); return NULLISH.test(s)?'':s; };
@@ -5648,7 +5667,9 @@ function applyTheme(){
     rebuildRoutes(); Active.sources.forEach(s=>s.items.forEach(it=>styleRoad(it))); Active.selUnderlay&&Sel&&Sel.kind==='road'&&Sel.road.geom&&glow(Sel.road.geom.p,isNamed(Sel.road)?contrColor():dsColor()); }
 }
 
-/* ============================ G. SIDEBAR UI ============================= */
+/* ============================ G. SIDEBAR UI =============================
+   The left sidebar: sessions and sources lists with paint-select, type and severity
+   filters, the Index (contractors, roads), regions, search, and contractor focus.  */
 
 let sessSet=new Set(), srcSet=new Set(), searchVer=0;
 const Importing=[];     // placeholders shown at the top of the session list while zips parse
@@ -6066,7 +6087,9 @@ function focusContractor(name){
 }
 function renderFocusChip(){ const c=$('#atFocusChip'); const n=Prefs.focusContractor; c.classList.toggle('on',!!n); if(n){ let k=0; srcSet.forEach(id=>{ const s=ensureRoads(id); if(s) s.roads.forEach(r=>{ if(contractorsOf(r).includes(n)) k++; }); }); $('#atFocusText').innerHTML=`Focus: <b>${esc(n)}</b> · ${k} road${k===1?'':'s'}`; } }
 
-/* ============================ H. DETAIL CARDS =========================== */
+/* ============================ H. DETAIL CARDS ===========================
+   The card for whatever is selected: an event, a rough patch, a session, or a road
+   with its awards and the ride evidence along it.  */
 
 const card=()=>$('#atCard');
 const kv=(k,v,mono)=>`<div class="at-kv"><span class="k">${k}</span><span class="v${mono===false?'':' at-mono'}" style="${mono===false?'font-family:inherit':''}">${v}</span></div>`;
@@ -6188,7 +6211,8 @@ function bindCard(){
   });
 }
 
-/* ============================ IMPORT FLOWS ============================== */
+/* ============================ IMPORT FLOWS ==============================
+   Routing dropped or picked files: session zips to D, data files to E's dialog.  */
 
 function purgeActive(id){
   const r=Active.routes.get(id); if(r){ Map_.map.removeLayer(r.layer); Active.routes.delete(id); }
@@ -6271,7 +6295,9 @@ function openSourceModal(draft){
   });
 }
 
-/* ============================ MODES, DROP, BOOT ========================= */
+/* ============================ MODES, DROP, BOOT =========================
+   The REVIEW | ATLAS switch, page-wide drop, toolbar buttons, the second-tab
+   guard, and boot: open the store, load everything, restore the last selection.  */
 
 let firstShow=true;
 function setMode(m){

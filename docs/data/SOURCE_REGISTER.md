@@ -6,7 +6,7 @@
 
 ## Atlas status (repo-side)
 
-How each register row stands against Atlas. A source is "in Atlas" when `Datasets/tools/make_packs.py` (or a future importer) emits an `aitken-datasource` pack for it that imports cleanly. See `Datasets/README.md`.
+How each register row stands against Atlas. A source is "in Atlas" when `Datasets/tools/make_packs.py` (or a future importer) emits an `aitken-datasource` pack for it that imports cleanly. See [`datasets.md`](datasets.md).
 
 | Rank | Source | In Atlas? | Pack |
 |---|---|---|---|

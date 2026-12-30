@@ -1,7 +1,7 @@
 > **Carried over from the Crater Feasibility project (compiled 2026-10-17), body unchanged.** Paths below refer to that project's layout:
 > `scripts/` is now `Datasets/tools/`, `compiled/` is `Datasets/work/compiled/`, `public/data/` is `Datasets/work/data/`, and the standalone
 > test page (`public/index.html`) is retired in favour of Atlas (`Prototype/workbench.html`), which loads the same data as packs made by
-> `Datasets/tools/make_packs.py`. The run commands in sections 4 and 6 work with the new paths (`python3 Datasets/tools/<script>.py ...`); see `Datasets/README.md`.
+> `Datasets/tools/make_packs.py`. The run commands in sections 4 and 6 work with the new paths (`python3 Datasets/tools/<script>.py ...`); see `docs/data/datasets.md`.
 > The ported scripts were re-run from the upstream repositories on 2026-10-20 and reproduce every output listed here byte-for-byte.
 
 # Contractor-to-road data ledger (India)
