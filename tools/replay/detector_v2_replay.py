@@ -37,7 +37,7 @@ def replay(fx=FX, suppress=True, peak_factor=3.0, rough_factor=1.5, floor=0.5, w
     mot=[]; prev=None
     for (i,at,sp) in fixes:
         if sp is not None and prev is not None and prev[1] is not None:
-            dt=(at-prev[0])/1e6
+            dt=(at-prev[0])//1_000_000   # whole ms, as Kotlin's Long division gives
             if 0<dt<=1500 and abs(sp-prev[1])/(dt/1000)>=1.0: mot.append((prev[0],at,i))
         prev=(at,sp)
     # ---- calibration (buffer + commit lag 2000ms, settle 500ms)
@@ -120,7 +120,7 @@ def replay(fx=FX, suppress=True, peak_factor=3.0, rough_factor=1.5, floor=0.5, w
         dact = r is not None and r>=D
         if suppress:
             if breach: lastb=t
-            if lastb is not None and (t-lastb)/1e6<=window_ms: dact=False
+            if lastb is not None and (t-lastb)//1_000_000<=window_ms: dact=False   # whole ms, as in Kotlin
         isrough=breach or dact
         held = openstart is not None and openstart==clast
         if active and not held and odo_arr[i]-cend>patch_m: fin()
