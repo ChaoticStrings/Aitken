@@ -62,9 +62,6 @@ isn't specifiable until "segment" (and its relationship to M/D/V) is.
 **Feeds from:** Ticket 25's overlay findings, ticket 27's prototype meter
 and its tuned decay/threshold values.
 
-**Status:** ready-for-agent (grilling) — hold this conversation after 25
-and 27 have something to show, not before.
-
 **Open questions to work through, breadth-first:**
 - [ ] Confirm the M/D/V relationship as restated above is the right
       reading before any of it gets built into `SegmentDetector`

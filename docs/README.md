@@ -20,28 +20,22 @@ document answers which question, and whether it is **current** (kept true) or a 
 |---|---|
 | [`spec/map.md`](spec/map.md) | The Luna wayfinder map: destination, resolved fog, what was deliberately not specified |
 | [`spec/decisions/T1`…`T7`](spec/decisions/) | The seven planning decisions behind SPEC.md: stack (T1), **architecture invariants (T2)**, map rendering (T3), background location (T4), pipeline modules (T5), Workbench modules (T6), app frontend (T7) |
-| [`plans/WORKBENCH_PLAN.md`](plans/WORKBENCH_PLAN.md) | The full plan for the TypeScript Workbench v2 rewrite. Archived after ticket 03: the code is in the `workbench-v2-final` tag |
 | [`notes/ROUGH_PATCH_NOTES.md`](notes/ROUGH_PATCH_NOTES.md) | How distance-based rough patches behave, known gaps, parked ideas |
 | [`analysis/ride-data-analysis.md`](analysis/ride-data-analysis.md) | Forensic replay of the first two real rides (Sep 2026) |
 
-## Tickets (local markdown tracker)
+## Tickets
 
-The `Status:` line inside a ticket file is often stale. Each tracker README has the real status.
-
-| Folder | What |
-|---|---|
-| [`tickets/luna/`](tickets/luna/README.md) | Tickets 01–19 for the Android recording pipeline |
-| [`tickets/field-feedback/`](tickets/field-feedback/FEEDBACK_MAP.md) | Tickets 21–27, from riding the app after ticket 20 |
-| [`tickets/workbench-v2/`](tickets/workbench-v2/README.md) | Tickets 01–18 for the archived TypeScript Workbench v2 (01–03 done) |
-
-Tickets 20, 28 and 29 never got ticket files; their verification notes are the record.
+[`tickets/README.md`](tickets/README.md) lists open and future work only (26: the M/D/V data
+model; 09 and 13: auto-tagging), says where the project stands, and how to get back to the
+current detector (`detector-v2-final` tag). Finished tickets were deleted on 2026-12-30; their
+verification notes below are the record, and the files themselves are in that tag.
 
 ## Verification notes
 
 [`verification/`](verification/) holds one note per finished ticket: what was built, how it
 was checked, and what was found on the way. They are the evidence trail that the commit
 history and SPEC.md point at. Naming: `TICKET_NN_VERIFICATION.md` for the Android app,
-`WORKBENCH_TICKET_NN_…` for Workbench v2, `PROTOTYPE_…` for the single-file Prototype,
+`PROTOTYPE_…` for the single-file Prototype,
 `CLEANUP_Sn.md` for the cleanup slices ([`CLEANUP_S1.md`](verification/CLEANUP_S1.md): the three
 detector copies and the golden file that proves they agree).
 
@@ -54,7 +48,6 @@ detector copies and the golden file that proves they agree).
 | [`../Datasets/README.md`](../Datasets/README.md) | Contractor and road data for Atlas, and the rules for what may be committed |
 | [`../fixtures/`](../fixtures/README.md) | The trimmed real ride the test suites share |
 | [`../tools/replay/`](../tools/replay/) | Independent Python re-implementation of the detector, for forensic replay of real rides; `test_parity.py` checks it against the Kotlin golden file |
-| [`archive/`](archive/) | Superseded artefacts kept for reference (an old patch file) |
 
 ## Known drift between SPEC.md and the code
 

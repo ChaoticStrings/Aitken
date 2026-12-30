@@ -6,8 +6,6 @@ review instead of silently accepting them.
 
 **Blocked by:** 04, 07
 
-**Status:** ready-for-agent
-
 - [ ] Given a closed segment and the current config, produces an auto-tag +
       confidence score
 - [ ] Segments below the confidence threshold (`[CALIBRATE]`) are flagged for

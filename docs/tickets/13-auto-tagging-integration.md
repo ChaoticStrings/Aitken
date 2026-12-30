@@ -6,8 +6,6 @@ for review instead of silently accepted.
 
 **Blocked by:** 09, 11
 
-**Status:** ready-for-agent
-
 - [ ] Closed segments run through `ClassifierRunner` and get an auto-tag +
       confidence score written to the labels file
 - [ ] Confidence indicator (placeholder from ticket 11) now reflects the real score
