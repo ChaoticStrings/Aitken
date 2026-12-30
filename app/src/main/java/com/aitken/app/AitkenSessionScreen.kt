@@ -176,7 +176,7 @@ fun AitkenSessionScreen() {
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
-                    // A confidence indicator belongs here once auto-tagging exists (ticket 13).
+                    // A confidence indicator belongs here once auto-tagging exists.
                     SaveCalibrationRow(statusText = lastTagResult ?: "Ride safe.")
                 }
             }

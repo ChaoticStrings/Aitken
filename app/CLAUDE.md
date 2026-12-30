@@ -25,7 +25,7 @@ location/ GpsProvider ──┐          ▼
 | `dsp`, `segment`, `tagging` | Pure signal logic: the core of the project | no, fully unit-tested |
 | `recording` | Pipeline wiring, session files, foreground service | `RecordingPipeline`/`SessionRecorder` no; service yes |
 | `location`, `storage`, `sensor` | Seams over Android APIs, each with a fake under `src/test` | the `Android*` classes |
-| `classifier`, `backup` | Classifier-config loading (not wired yet, ticket 13) and backup | thin |
+| `classifier`, `backup` | Classifier-config loading (loaded, not read yet: waits for auto-tagging) and backup | thin |
 | `app` | Activity, Compose screens, scales, settings | yes |
 
 ## Session files (written by `SessionRecorder`)

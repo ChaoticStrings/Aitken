@@ -28,12 +28,14 @@ Atlas suite 12 check themselves against it. A new detector regenerates the file
 |---|---|---|---|
 | [26](26-mdv-data-model-decision.md) | Decide the M/D/V data model: what a segment carries, and whether speed changes the threshold, the reported M, or both | the owner's new detector | A decision made with the owner, not by an agent. Written before tickets 28–29, so its description of `SegmentDetector` (std trigger, 30 s window) is out of date; the questions at the end still stand. Tickets 25 and 27, which were to feed it, were dropped. Green/amber/red is the intended colour naming for severity, as on Crater's future map |
 
-## Future (Aitken phase: the app tags segments itself)
+## Future, not ticketed yet
 
-| # | What | Blocked by | Notes |
-|---|---|---|---|
-| [09](09-classifier-runner.md) | `ClassifierRunner`: a closed segment plus the calibrated config gives an auto-tag and a confidence score | 26, and a reviewed, tagged corpus | Pure logic, unit-tested like the DSP code |
-| [13](13-auto-tagging-integration.md) | Run `ClassifierRunner` on closed segments during a session and show the confidence | 09 | Also wires `ClassifierConfigLoader`, which loads at session start today but nothing reads |
+- **Auto-tagging (the Aitken phase: the app tags segments itself).** The natural next step once
+  there is a detector that tells road features apart well enough to satisfy the owner. Tickets
+  09 (`ClassifierRunner`) and 13 (its integration) were dropped on 2026-12-30: auto-tagging will
+  not take the shape they described, so its tickets get written against the new detector.
+  `ClassifierConfigLoader` (an architecture-invariant seam, T2) already loads a config at
+  session start; nothing reads it yet.
 
 ## Not ticketed on purpose
 

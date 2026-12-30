@@ -26,7 +26,7 @@ document answers which question, and whether it is **current** (kept true) or a 
 ## Tickets
 
 [`tickets/README.md`](tickets/README.md) lists open and future work only (26: the M/D/V data
-model; 09 and 13: auto-tagging), says where the project stands, and how to get back to the
+model), the future scopes, says where the project stands, and how to get back to the
 current detector (`detector-v2-final` tag). Finished tickets were deleted on 2026-12-30; their
 verification notes below are the record, and the files themselves are in that tag.
 

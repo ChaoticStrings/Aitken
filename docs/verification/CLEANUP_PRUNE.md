@@ -21,7 +21,8 @@ the phase. Crater needs a solid detector and data model first, and Artemis is fu
 | Deleted `docs/archive/tickets-21-22-23-24-12.diff` | A patch that was applied long ago |
 | Deleted Luna tickets 01–08, 10–12, 14–19 and field-feedback 21–24 | Finished or superseded; their verification notes stay as the record |
 | Deleted tickets 25 (tag-match overlay) and 27 (MDV meter prototype) | Both existed to tune the current detector, which is due to be replaced |
-| Kept 26, 09 and 13 in `docs/tickets/`, with one tracker README | 26 is the M/D/V data model any detector needs; 09 and 13 are the Aitken phase (the app tags segments itself), step two of the four-stage pipeline in the Crater brainstorm |
+| Kept 26 in `docs/tickets/`, with one tracker README | 26 is the M/D/V data model any detector needs |
+| Deleted 09 (`ClassifierRunner`) and 13 (auto-tagging integration) after the owner's answer | Auto-tagging is still the next natural step, but only after a satisfying detector and not in the shape those tickets describe; the tracker keeps it as a future scope |
 | Removed Workbench v2 vocabulary from `CONTEXT.md`, kept *Clean Bundle* and *Simulation* | Only the live Prototype uses those two |
 | Removed three stale `TODO [build]` notes and the commented-out `confidenceLabel` | They asked for things already done, or kept dead UI for a ticket that will add its own |
 | Rescoped the roadmap: S2 skips `segment/`; S6 marks SPEC.md sections instead of rewriting them | Polishing the detector that is about to be replaced is wasted work |
@@ -30,7 +31,7 @@ the phase. Crater needs a solid detector and data model first, and Artemis is fu
 Kept on purpose: the current detector, its three copies and the parity harness (the app must
 keep working, and a new detector plugs into the same harness); `SPEC.md`, `map.md`, T1–T7, the ride
 analysis and `ROUGH_PATCH_NOTES.md` (they explain why the live code is the way it is);
-`classifier/` (an architecture-invariant seam, and ticket 13 wires it); `Datasets/` (contractor
+`classifier/` (an architecture-invariant seam that future auto-tagging will read); `Datasets/` (contractor
 data, which Crater's road profiles will need); Atlas's V1.0 peak rescaling (old sessions still
 load through it).
 

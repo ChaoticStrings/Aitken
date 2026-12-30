@@ -4,8 +4,8 @@ import com.aitken.storage.SafStorageAdapter
 
 /**
  * A classifier config, as raw content plus when it was loaded. Content's
- * internal structure is deliberately not modeled here — ticket 09
- * (ClassifierRunner) and the eventual Colab notebook define what's
+ * internal structure is deliberately not modeled here — future auto-tagging
+ * and the eventual Colab notebook define what's
  * actually inside it, and per map.md that's still fog pending real ride
  * data ("Precise confidence-threshold mechanics for autonomous tagging...
  * stays fog until then"). This loader only owns fetching, caching, and

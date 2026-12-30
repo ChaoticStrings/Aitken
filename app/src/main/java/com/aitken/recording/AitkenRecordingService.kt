@@ -105,7 +105,7 @@ class AitkenRecordingService : Service() {
         val storage = AndroidSafStorageAdapter(this, SharedPreferencesSafFolderGrant(this))
         backupAgent = BackupAgent(storage)
         // Opportunistic, off the recording path (ticket 12) -- best-effort;
-        // nothing reads the result yet (that's ticket 09's job), this just
+        // nothing reads the result yet (future auto-tagging will), this just
         // keeps the cache warm for when something does. A missing grant or
         // stale/never-synced config never gates this or any other session,
         // per ClassifierConfigLoader's own "always falls back to cache"

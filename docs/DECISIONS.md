@@ -25,10 +25,16 @@ The owner asked to discard anything not immediately useful or outdated, keeping 
 scopes. Deleted: finished and superseded tickets (verification notes are the record), the
 Workbench v2 plan, tickets and notes, the applied patch in `docs/archive/`, and tickets 25 and 27,
 which served the current detector's tuning. Kept: 26 (the M/D/V data model, which any new
-detector needs), 09 and 13 (the Aitken phase's auto-tagging), and the T1–T7 decision records,
+detector needs) and the T1–T7 decision records,
 `SPEC.md`, `map.md` and the ride analysis, which still explain why the live code is the way it
 is. **Rejected:** moving deleted files into an archive folder in the tree (the tag already keeps
 them, and an archive folder is exactly the clutter being removed).
+
+### Auto-tagging stays a scope, not tickets · confirmed
+The owner: auto-tagging is still the next natural step, but only once a detector separates road
+features to their satisfaction, and not in the shape tickets 09 (`ClassifierRunner`) and 13
+described. Both were deleted; `docs/tickets/README.md` keeps auto-tagging as a future scope.
+`ClassifierConfigLoader` stays: it is a T2 seam and costs nothing while unread.
 
 ### The owner's open questions from S1 are on hold · confirmed
 Keeping V1.x simulation in Review, and a synthetic second parity fixture: both wait for the
