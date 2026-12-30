@@ -31,7 +31,7 @@
 // NOT YET RUN: this script has not been executed against a real session in
 // this environment — no real Aitken session bundle (e.g. 140717) is present
 // in this repo or sandbox to run it against. See
-// Documentation/Progress Docs/WORKBENCH_TICKET_01_VERIFICATION.md for what
+// docs/verification/WORKBENCH_TICKET_01_VERIFICATION.md for what
 // this means for ticket 01's acceptance criteria and what unblocks it.
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';

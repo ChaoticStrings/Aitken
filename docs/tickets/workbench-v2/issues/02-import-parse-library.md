@@ -25,6 +25,6 @@ Re-dropping the same bundle opens the existing card instead of duplicating.
 **Tests to write first (Plan §12 rows `worker/parse`, `app/store` import, `Persistence`):**
 `parses fixture sensor rows to exact count`, `resolves tag to segment by exact start_ns`, `leaves tag unmatched when link empty`, `refuses unknown schema_version with file and version`, `parses headers by name in any order`, `tolerates CRLF and BOM`, `reports gyro coverage 0 for fixture` (renamed — see verification note, the literal claim behind this name is false for the real fixture), `zip with top folder and flat zip hash equal`, `ambiguous basename is an ImportError`, `same hash imported twice yields one bundle`.
 
-See `Documentation/Progress Docs/WORKBENCH_TICKET_02_VERIFICATION.md` for
+See `docs/verification/WORKBENCH_TICKET_02_VERIFICATION.md` for
 full detail, discrepancies, and the ticket 01 blank-page fix folded into
 this commit.

@@ -2,7 +2,7 @@
 
 Labels: ready-for-agent
 (Local-markdown tracker. One ticket file per slice lives in
-`.scratch/workbench/issues/`. This document is the single source of truth the
+`docs/tickets/workbench-v2/issues/`. This document is the single source of truth the
 implementing agent reads first; the ticket files are what it grabs one at a time.)
 
 > **Read this before anything else if you are the implementing agent.**
@@ -64,7 +64,7 @@ verification note. A ticket whose slice cannot be exercised in the built app is
 not done.
 
 0.10 **Verification note per ticket** at
-`Documentation/Progress Docs/WORKBENCH_TICKET_NN_VERIFICATION.md`: what was
+`docs/verification/WORKBENCH_TICKET_NN_VERIFICATION.md`: what was
 built, test names + counts, how it was demoed, any plan discrepancies.
 
 ---
@@ -111,7 +111,7 @@ Export passes raw files through untouched and writes a `review.json` sidecar.
 | D11 | **Label vocabulary** configurable in settings, seeded with `Pothole / Bump / Speedbreaker / Rough stretch`; unknown labels warned on load. |
 | D12 | **Library** screen: imported sessions as cards with review progress; no cross-session analytics. |
 | D13 | **Fixtures**: trimmed real session (first 90 s of 140717, GPS translated by a constant offset) + synthetic micro-fixtures. |
-| D14 | **Location**: `workbench/` in this repo, own `package.json`, own CI job. Tickets in `.scratch/workbench/issues/`. |
+| D14 | **Location**: `workbench/` in this repo, own `package.json`, own CI job. Tickets in `docs/tickets/workbench-v2/issues/`. |
 | D15 | **Visual language**: token-based dark + light via `prefers-color-scheme`; `prefers-reduced-motion` honoured; Manrope + JetBrains Mono; one shared motion spec. |
 | D16 | **Plan artifact**: this file + one ticket file per slice. |
 
@@ -999,7 +999,7 @@ Artifacts: `dist/index.html`. Existing Android CI untouched.
 ## 10. Vertical slices (tickets)
 
 Each ticket is a tracer bullet through worker/core → store → panel → built app.
-Numbering is dependency order. Files: `.scratch/workbench/issues/NN-*.md`.
+Numbering is dependency order. Files: `docs/tickets/workbench-v2/issues/NN-*.md`.
 
 | # | Ticket | Blocked by | Delivers (demoable) |
 |---|---|---|---|

@@ -67,7 +67,7 @@ segments of 56 s / 104 s / 311 s existed. Opening/closing is now amplitude-based
   tests were added and the mutations now fail them.
 - **Kotlin ↔ Python parity on the real fixture, exact:** calibration M 5.8277, D 2.5277, 330 peaks, 10 004 ms
   clean / 19 074 ms elapsed; 11 segments; 3 patches. All three tagged events (peaks 35.65, 32.92, 23.28) are
-  detected. Replica: `Documentation/Other Docs/replay/detector_v2_replay.py`.
+  detected. Replica: `tools/replay/detector_v2_replay.py`.
 - Sensitivity sweep on the same session (segments / longest / patches, tagged events found): ×3.0 → 11 / 2.7 s
   / 3, 3 of 3; ×4.0 → 5 / 1.9 s / 1, 3 of 3; ×5.0 → 5 / 0.7 s / 1, 3 of 3.
 

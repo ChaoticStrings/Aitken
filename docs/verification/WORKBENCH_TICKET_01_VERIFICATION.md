@@ -38,7 +38,7 @@
 - `.github/workflows/workbench-ci.yml`: typecheck → test → build → install
   Playwright browsers → e2e, scoped to `workbench/**` changes, uploads
   `dist/index.html`. `.github/workflows/android-ci.yml` untouched.
-- `Documentation/Core Docs/CONTEXT.md` gained the 8 §2 terms (Source
+- `docs/spec/CONTEXT.md` gained the 8 §2 terms (Source
   Bundle, Journal, Edit, Review Item, Clean Bundle, Simulation, Channel,
   Layout, Panel — 9 terms total, Panel included), in the existing style
   with `_Avoid_` lines preserved where the plan specified them.
