@@ -8,7 +8,7 @@ folder. Read `docs/workbench/README.md` for the section map before you edit.
 
 - Find code by its `/* ===` banner name. Line numbers drift.
 - Keep new code inside the section it belongs to, and give any new section a banner (and a row
-  in `docs/workbench/README.md`'s table). The mobile CSS and the mobile shell script are appended last on
+  in `docs/workbench/README.md`'s table; suite 13 fails without it). The mobile CSS and the mobile shell script are appended last on
   purpose, so they only ever add to what comes before them. Keep it that way.
 - Atlas exposes `window.AitkenAtlas` for the tests. If you rename something listed there,
   update the suites.

@@ -12,6 +12,7 @@ on:
       - 'Datasets/**'
       - 'fixtures/**'
       - 'tools/replay/**'
+      - 'docs/workbench/README.md'   # suite 13 checks the section map against workbench.html
       - '.github/workflows/prototype-ci.yml'
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - 'Datasets/**'
       - 'fixtures/**'
       - 'tools/replay/**'
+      - 'docs/workbench/README.md'   # suite 13 checks the section map against workbench.html
       - '.github/workflows/prototype-ci.yml'
   workflow_dispatch:
 

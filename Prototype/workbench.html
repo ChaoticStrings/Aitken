@@ -1332,6 +1332,9 @@ html[data-layout=compact][data-sheet=side] #atlas #atRegionBar{bottom:8px;}
 
 /* =========================================================================
    CONSTANTS
+   -- the M-scale, severity and tag colours, fonts, and the touch/compact layout tests that
+   every later section reads. The M-scale and colour cut-offs are mirrored in the app
+   (MScale.kt, Severity.kt); change them together.
    ========================================================================= */
 
 // M-scale (impact severity, 0-10). Logarithmic against measured peak
@@ -1464,6 +1467,8 @@ function haptic(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms||8); }catch
 
 /* =========================================================================
    UTIL
+   -- time and number formatting, clamp, binary search on sorted time arrays,
+   ids, and the toast message.
    ========================================================================= */
 
 function fmtTime(sec){
@@ -1499,6 +1504,9 @@ function toast(msg, kind){
 
 /* =========================================================================
    CSV PARSE / STRINGIFY
+   -- a session's CSVs into typed arrays (times become seconds from the first sample), and
+   edited segments and labels back into CSV for the clean bundle. Columns are found by
+   header name, so every recorder generation reads through the same parser.
    ========================================================================= */
 
 function parseCSVLines(text){
@@ -1615,9 +1623,12 @@ function labelsToCSV(labels, segments, t0Ns){
 }
 
 /* =========================================================================
-   DSP MIRROR (matches com.aitken.dsp Kotlin modules, for on-device vs.
-   recomputed differential comparison -- see Vision's own differential-replay
-   audit method)
+   DSP MIRROR
+   -- one of the detector's three copies (docs/detector/README.md). Kotlin in app/ is the
+   reference and wins any disagreement. Two uses: recomputing the vertical, jerk and
+   rolling-std columns from raw acceleration, to compare with what the phone wrote; and
+   simulateDetector, behind Review's Simulate. Atlas suite 12 holds it to the Kotlin
+   golden file.
    ========================================================================= */
 
 function recomputeVertical(sensor){
@@ -1660,125 +1671,6 @@ function recomputeRollingStd(vertical, windowSamples){
     const mean = sum/bn; const variance = Math.max(0, sumSq/bn - mean*mean);
     out[i]=Math.sqrt(variance);
   }
-  return out;
-}
-
-/* -------------------------------------------------------------------------
-   Metric-view computations (Part D). All are O(n) single-pass algorithms so
-   they stay responsive even on a 30+ minute, 200k-sample session.
-   ------------------------------------------------------------------------- */
-
-function estimateSampleRateHz(tSec){
-  const n = tSec.length; if(n<2) return 100;
-  const dts = new Float64Array(n-1);
-  for(let i=1;i<n;i++) dts[i-1] = tSec[i]-tSec[i-1];
-  const sorted = Array.from(dts).sort((a,b)=>a-b);
-  const median = sorted[Math.floor(sorted.length/2)];
-  return median>0 ? 1/median : 100;
-}
-
-// Trailing-window peak(|a|) and RMS(a), windowed in *time* (robust to the
-// jittery real sample rate this project already documented -- see
-// AndroidSensorStream). O(n) via a running sum-of-squares plus a monotonic
-// deque for the sliding-window maximum.
-function windowedPeakRMS(vertical, tSec, windowMs){
-  const n = vertical.length;
-  const peak = new Float64Array(n), rms = new Float64Array(n);
-  const span = Math.max(windowMs,1)/1000;
-  const dq = new Int32Array(n); let dqHead=0, dqTail=0;
-  let lo=0, sumSq=0;
-  for(let i=0;i<n;i++){
-    const av = Math.abs(vertical[i]);
-    sumSq += vertical[i]*vertical[i];
-    while(dqTail>dqHead && Math.abs(vertical[dq[dqTail-1]])<=av) dqTail--;
-    dq[dqTail++] = i;
-    while(tSec[i]-tSec[lo] > span){
-      sumSq -= vertical[lo]*vertical[lo];
-      if(dq[dqHead]===lo) dqHead++;
-      lo++;
-    }
-    const cnt = i-lo+1;
-    rms[i] = Math.sqrt(Math.max(sumSq,0)/Math.max(cnt,1));
-    peak[i] = Math.abs(vertical[dq[dqHead]]);
-  }
-  return {peak, rms};
-}
-
-// Rolling Vibration Dose Value over a trailing window: VDV = (sum a^4 dt)^0.25.
-// Units come out as m/s^1.75 (unusual but correct for VDV).
-function rollingVDV(vertical, tSec, windowMs){
-  const n = vertical.length;
-  const out = new Float64Array(n);
-  const span = Math.max(windowMs,1)/1000;
-  const dt = computeDt(tSec);
-  let lo=0, sum4=0;
-  for(let i=0;i<n;i++){
-    const a2 = vertical[i]*vertical[i];
-    sum4 += a2*a2*dt[i];
-    while(tSec[i]-tSec[lo] > span){ const a2l=vertical[lo]*vertical[lo]; sum4 -= a2l*a2l*dt[lo]; lo++; }
-    out[i] = Math.pow(Math.max(sum4,0), 0.25);
-  }
-  return out;
-}
-function totalVDV(vertical, tSec){
-  const dt = computeDt(tSec);
-  let sum4=0;
-  for(let i=0;i<vertical.length;i++){ const a2=vertical[i]*vertical[i]; sum4 += a2*a2*dt[i]; }
-  return Math.pow(Math.max(sum4,0), 0.25);
-}
-function computeDt(tSec){
-  const n=tSec.length; const dt=new Float64Array(n);
-  if(n===0) return dt;
-  dt[0] = n>1 ? Math.max(tSec[1]-tSec[0],1e-4) : 0.01;
-  for(let i=1;i<n;i++) dt[i] = Math.max(tSec[i]-tSec[i-1], 1e-4);
-  return dt;
-}
-function crestFactorSeries(peak, rms){
-  const n=peak.length; const out=new Float64Array(n);
-  for(let i=0;i<n;i++) out[i] = rms[i]>1e-6 ? peak[i]/rms[i] : 0;
-  return out;
-}
-// Exponentially time-weighted running RMS, ISO 2631-1's basis for MTVV.
-// Exact discretization (k = 1-e^(-dt/tau)) so irregular sample spacing
-// doesn't bias the time constant the way a fixed-alpha EMA would.
-function runningRmsEMA(vertical, tSec, tauMs){
-  const n=vertical.length; const out=new Float64Array(n);
-  const tau = Math.max(tauMs,1)/1000;
-  if(n===0) return out;
-  let emaSq = vertical[0]*vertical[0];
-  out[0] = Math.sqrt(emaSq);
-  for(let i=1;i<n;i++){
-    const dt = Math.max(tSec[i]-tSec[i-1], 1e-4);
-    const k = 1-Math.exp(-dt/tau);
-    emaSq += k*(vertical[i]*vertical[i]-emaSq);
-    out[i] = Math.sqrt(Math.max(emaSq,0));
-  }
-  return out;
-}
-// Standard RBJ-cookbook 2nd-order band-pass, constant skirt gain (peak
-// gain = Q). fs is estimated from the data, not assumed, per this
-// project's own finding that real sample rate drifts from the nominal 100Hz.
-function biquadBandpass(vertical, tSec, freqHz, Q, gainDb){
-  const n=vertical.length; const out=new Float64Array(n);
-  const fs = estimateSampleRateHz(tSec);
-  const w0 = 2*Math.PI*Math.min(Math.max(freqHz,0.1), fs*0.45)/fs;
-  const alpha = Math.sin(w0)/(2*Math.max(Q,0.05));
-  const cosw0 = Math.cos(w0);
-  const b0=alpha, b1=0, b2=-alpha, a0=1+alpha, a1=-2*cosw0, a2=1-alpha;
-  const B0=b0/a0, B1=b1/a0, B2=b2/a0, A1=a1/a0, A2=a2/a0;
-  const gain = Math.pow(10, gainDb/20);
-  let x1=0,x2=0,y1=0,y2=0;
-  for(let i=0;i<n;i++){
-    const x0=vertical[i];
-    const y0=B0*x0+B1*x1+B2*x2-A1*y1-A2*y2;
-    out[i]=y0*gain;
-    x2=x1; x1=x0; y2=y1; y1=y0;
-  }
-  return out;
-}
-function hybridSeries(peak, rms, alpha){
-  const n=peak.length; const out=new Float64Array(n);
-  for(let i=0;i<n;i++) out[i] = alpha*peak[i]+(1-alpha)*rms[i];
   return out;
 }
 
@@ -1939,7 +1831,131 @@ function simulateDetector(vertical, tNs, gz, gps, tunables){
 
 
 /* =========================================================================
+   STANDARDS & METRICS
+   -- the "Standards & metrics" waveform channels: windowed peak and RMS, vibration dose
+   value, crest factor, ISO 2631 running RMS, a band-pass and a hybrid. Display only; no
+   detector reads them. All are O(n) single passes, windowed in time rather than samples,
+   so they stay responsive on a 30-minute, 200k-sample ride and survive an uneven sample rate.
+   ========================================================================= */
+
+function estimateSampleRateHz(tSec){
+  const n = tSec.length; if(n<2) return 100;
+  const dts = new Float64Array(n-1);
+  for(let i=1;i<n;i++) dts[i-1] = tSec[i]-tSec[i-1];
+  const sorted = Array.from(dts).sort((a,b)=>a-b);
+  const median = sorted[Math.floor(sorted.length/2)];
+  return median>0 ? 1/median : 100;
+}
+
+// Trailing-window peak(|a|) and RMS(a), windowed in *time* (robust to the
+// jittery real sample rate this project already documented -- see
+// AndroidSensorStream). O(n) via a running sum-of-squares plus a monotonic
+// deque for the sliding-window maximum.
+function windowedPeakRMS(vertical, tSec, windowMs){
+  const n = vertical.length;
+  const peak = new Float64Array(n), rms = new Float64Array(n);
+  const span = Math.max(windowMs,1)/1000;
+  const dq = new Int32Array(n); let dqHead=0, dqTail=0;
+  let lo=0, sumSq=0;
+  for(let i=0;i<n;i++){
+    const av = Math.abs(vertical[i]);
+    sumSq += vertical[i]*vertical[i];
+    while(dqTail>dqHead && Math.abs(vertical[dq[dqTail-1]])<=av) dqTail--;
+    dq[dqTail++] = i;
+    while(tSec[i]-tSec[lo] > span){
+      sumSq -= vertical[lo]*vertical[lo];
+      if(dq[dqHead]===lo) dqHead++;
+      lo++;
+    }
+    const cnt = i-lo+1;
+    rms[i] = Math.sqrt(Math.max(sumSq,0)/Math.max(cnt,1));
+    peak[i] = Math.abs(vertical[dq[dqHead]]);
+  }
+  return {peak, rms};
+}
+
+// Rolling Vibration Dose Value over a trailing window: VDV = (sum a^4 dt)^0.25.
+// Units come out as m/s^1.75 (unusual but correct for VDV).
+function rollingVDV(vertical, tSec, windowMs){
+  const n = vertical.length;
+  const out = new Float64Array(n);
+  const span = Math.max(windowMs,1)/1000;
+  const dt = computeDt(tSec);
+  let lo=0, sum4=0;
+  for(let i=0;i<n;i++){
+    const a2 = vertical[i]*vertical[i];
+    sum4 += a2*a2*dt[i];
+    while(tSec[i]-tSec[lo] > span){ const a2l=vertical[lo]*vertical[lo]; sum4 -= a2l*a2l*dt[lo]; lo++; }
+    out[i] = Math.pow(Math.max(sum4,0), 0.25);
+  }
+  return out;
+}
+function totalVDV(vertical, tSec){
+  const dt = computeDt(tSec);
+  let sum4=0;
+  for(let i=0;i<vertical.length;i++){ const a2=vertical[i]*vertical[i]; sum4 += a2*a2*dt[i]; }
+  return Math.pow(Math.max(sum4,0), 0.25);
+}
+function computeDt(tSec){
+  const n=tSec.length; const dt=new Float64Array(n);
+  if(n===0) return dt;
+  dt[0] = n>1 ? Math.max(tSec[1]-tSec[0],1e-4) : 0.01;
+  for(let i=1;i<n;i++) dt[i] = Math.max(tSec[i]-tSec[i-1], 1e-4);
+  return dt;
+}
+function crestFactorSeries(peak, rms){
+  const n=peak.length; const out=new Float64Array(n);
+  for(let i=0;i<n;i++) out[i] = rms[i]>1e-6 ? peak[i]/rms[i] : 0;
+  return out;
+}
+// Exponentially time-weighted running RMS, ISO 2631-1's basis for MTVV.
+// Exact discretization (k = 1-e^(-dt/tau)) so irregular sample spacing
+// doesn't bias the time constant the way a fixed-alpha EMA would.
+function runningRmsEMA(vertical, tSec, tauMs){
+  const n=vertical.length; const out=new Float64Array(n);
+  const tau = Math.max(tauMs,1)/1000;
+  if(n===0) return out;
+  let emaSq = vertical[0]*vertical[0];
+  out[0] = Math.sqrt(emaSq);
+  for(let i=1;i<n;i++){
+    const dt = Math.max(tSec[i]-tSec[i-1], 1e-4);
+    const k = 1-Math.exp(-dt/tau);
+    emaSq += k*(vertical[i]*vertical[i]-emaSq);
+    out[i] = Math.sqrt(Math.max(emaSq,0));
+  }
+  return out;
+}
+// Standard RBJ-cookbook 2nd-order band-pass, constant skirt gain (peak
+// gain = Q). fs is estimated from the data, not assumed, per this
+// project's own finding that real sample rate drifts from the nominal 100Hz.
+function biquadBandpass(vertical, tSec, freqHz, Q, gainDb){
+  const n=vertical.length; const out=new Float64Array(n);
+  const fs = estimateSampleRateHz(tSec);
+  const w0 = 2*Math.PI*Math.min(Math.max(freqHz,0.1), fs*0.45)/fs;
+  const alpha = Math.sin(w0)/(2*Math.max(Q,0.05));
+  const cosw0 = Math.cos(w0);
+  const b0=alpha, b1=0, b2=-alpha, a0=1+alpha, a1=-2*cosw0, a2=1-alpha;
+  const B0=b0/a0, B1=b1/a0, B2=b2/a0, A1=a1/a0, A2=a2/a0;
+  const gain = Math.pow(10, gainDb/20);
+  let x1=0,x2=0,y1=0,y2=0;
+  for(let i=0;i<n;i++){
+    const x0=vertical[i];
+    const y0=B0*x0+B1*x1+B2*x2-A1*y1-A2*y2;
+    out[i]=y0*gain;
+    x2=x1; x1=x0; y2=y1; y1=y0;
+  }
+  return out;
+}
+function hybridSeries(peak, rms, alpha){
+  const n=peak.length; const out=new Float64Array(n);
+  for(let i=0;i<n;i++) out[i] = alpha*peak[i]+(1-alpha)*rms[i];
+  return out;
+}
+
+/* =========================================================================
    STATE
+   -- S, the one object holding the open session, the view and the selection; and
+   undo/redo, which snapshots segments and labels before every edit.
    ========================================================================= */
 
 const S = {
@@ -1949,7 +1965,7 @@ const S = {
   totalDur:0,
   sensor:null, gps:null,
   segments:[], labels:[],
-  reviewState:'UNREVIEWED', // UNREVIEWED | IN_REVIEW | REVIEWED
+  reviewState:'UNREVIEWED', // UNREVIEWED | IN_REVIEW | REVIEWED | EXPORTED
   view:{ start:0, end:0 },
   channel:'vertical',
   showRecompute:false,
@@ -2003,6 +2019,8 @@ function updateUndoButtons(){
 
 /* =========================================================================
    LOADING
+   -- a zip or folder into S: finds the CSVs by name, reads config.json, and picks the
+   detection tunables the Simulate panel starts from (the session's own, else defaults).
    ========================================================================= */
 
 async function loadZip(file){
@@ -2163,6 +2181,8 @@ function detectionTunablesFromConfig(cfg){
 
 /* =========================================================================
    REVIEW STATE
+   -- the badge that steps a session through UNREVIEWED, IN REVIEW, REVIEWED and
+   EXPORTED. Any edit to a REVIEWED or EXPORTED session drops it back to IN REVIEW.
    ========================================================================= */
 
 function setReviewState(s){
@@ -2181,6 +2201,7 @@ document.getElementById('reviewBadge').addEventListener('click', ()=>{
 
 /* =========================================================================
    TREE PANEL
+   -- the left-hand list of segments, tags and ranges, with its tabs.
    ========================================================================= */
 
 document.querySelectorAll('.tree-tab').forEach(tab=>{
@@ -2292,6 +2313,8 @@ function buildRanges(){
 
 /* =========================================================================
    SELECTION
+   -- one selected item, kept in step across the tree, the inspector, the waveform
+   and the map; and moving the view to it.
    ========================================================================= */
 
 function selectItem(type, id){
@@ -2338,6 +2361,8 @@ function setView(a,b){
 
 /* =========================================================================
    INSPECTOR
+   -- the right-hand panel: the session summary, or the selected segment, tag or
+   range with its editable fields, or bulk actions for a multi-selection.
    ========================================================================= */
 
 function renderInspector(){
@@ -2640,6 +2665,8 @@ function renderRangeInspector(body){
 
 /* =========================================================================
    WAVEFORM CANVAS
+   -- canvas elements and their pixel size: the waveform and minimap are redrawn at
+   the device pixel ratio (capped at 2 on touch) whenever their pane changes size.
    ========================================================================= */
 
 const wave = document.getElementById('waveCanvas');
@@ -2677,6 +2704,7 @@ if(typeof ResizeObserver !== 'undefined'){
 
 /* =========================================================================
    RESIZABLE PANELS
+   -- the draggable splitters between panes; sizes persist in localStorage.
    ========================================================================= */
 
 (function initResizers(){
@@ -2753,6 +2781,13 @@ if(typeof ResizeObserver !== 'undefined'){
   bindRow('rRowMini','mini',50,320);
   bindRowTransfer('rRowMap','mini','map',50,400);
 })();
+
+/* =========================================================================
+   WAVEFORM DRAWING
+   -- the channel series (recorded, recomputed, or a metric), and drawWave: comfort bands,
+   traces, segments, tags, ranges and threshold lines. Long rides draw from a min/max
+   pyramid so a 200k-sample trace stays fast at any zoom.
+   ========================================================================= */
 
 const PAD = {l:52, r:14, t:14, b:26};
 
@@ -3152,7 +3187,12 @@ function drawTraceAdaptive(series, i0, i1, mapX, mapY, color, width, dashed){
   if(dashed) wctx.setLineDash([]);
 }
 
-/* ---- waveform interaction ---- */
+/* =========================================================================
+   WAVEFORM INTERACTION
+   -- hit testing, mouse and touch gestures (drag, pan, fling, pinch, long press,
+   double tap), multi-select and hover tips. Mouse keeps pixel-precise targets; a finger
+   gets finger-sized ones.
+   ========================================================================= */
 
 /* ---- hit testing ----
    The mouse keeps its original, pixel-precise slop. A finger (or pen) gets finger-sized targets:
@@ -3555,7 +3595,10 @@ document.getElementById('speedUnit').addEventListener('change', (e)=>{ S.speedUn
 document.getElementById('chkCalibLine').addEventListener('change', (e)=>{ S.showCalibLine=e.target.checked; requestDraw(); scheduleAutosave(); });
 
 /* =========================================================================
-   DETECTION TUNABLES PANEL + non-destructive "what if" simulation (Part E)
+   DETECTION TUNABLES PANEL
+   -- the Simulate panel: edit the detection tunables and see what simulateDetector
+   (DSP MIRROR) would have found, drawn in a lane above the recorded segments. Never changes the
+   session's own data.
    ========================================================================= */
 
 const DETECTION_FIELD_DEFS = [
@@ -3634,8 +3677,9 @@ document.getElementById('btnTunables').addEventListener('click', ()=>{
 
 
 /* =========================================================================
-   METRIC TUNABLES PANEL (Part D) -- shown under the waveform header when a
-   "Standards & metrics" channel is selected.
+   METRIC TUNABLES PANEL
+   -- the window and filter settings for a "Standards & metrics" channel, shown under
+   the waveform header while one is selected.
    ========================================================================= */
 
 function renderMetricPanel(){
@@ -3688,6 +3732,8 @@ function renderMetricPanel(){
 
 /* =========================================================================
    MINIMAP
+   -- the whole ride as an envelope, with the current view as a draggable window.
+   The envelope is painted once per session and size, then blitted.
    ========================================================================= */
 
 const mini = document.getElementById('miniCanvas');
@@ -3777,6 +3823,8 @@ mini.addEventListener('pointerup', miniEnd); mini.addEventListener('pointercance
 
 /* =========================================================================
    MAP (Leaflet)
+   -- the ride's GPS track, segment and tag markers, and a cursor that follows the
+   waveform. Sessions without GPS show a note instead.
    ========================================================================= */
 
 let map=null, trackLine=null, cursorMarker=null, segMarkers=[], tagMarkers=[];
@@ -3873,6 +3921,7 @@ function syncMapToSelection(){
 
 /* =========================================================================
    ADD TAG MODAL
+   -- choosing the label for a tag placed by hand.
    ========================================================================= */
 
 const modalOverlay = document.getElementById('modalOverlay');
@@ -3914,6 +3963,7 @@ document.getElementById('modalOk').addEventListener('click', ()=>{
 
 /* =========================================================================
    ADD-MODE TOOLBAR
+   -- add a point tag, a range or a segment by hand, and step between segments.
    ========================================================================= */
 
 function updateAddHint(){
@@ -3978,6 +4028,9 @@ document.getElementById('btnNextItem').addEventListener('click', ()=>stepSegment
 
 /* =========================================================================
    EXPORT
+   -- the clean bundle: sensor.csv unchanged, edited segments and labels, then a
+   round trip through the parser to prove the zip reads back the same before the
+   session is marked EXPORTED.
    ========================================================================= */
 
 document.getElementById('btnExport').addEventListener('click', exportCleanBundle);
@@ -4044,6 +4097,7 @@ async function exportCleanBundle(){
 
 /* =========================================================================
    FILE OPEN / DRAG-DROP
+   -- the open buttons and dropping a zip anywhere on the page.
    ========================================================================= */
 
 const fileInput = document.getElementById('fileInput');
@@ -4060,6 +4114,7 @@ document.body.addEventListener('drop', (e)=>{ e.preventDefault(); if(!S.loaded &
 
 /* =========================================================================
    RENDER ALL
+   -- redraw every view after a change, then schedule the autosave.
    ========================================================================= */
 
 function renderAll(){
@@ -4174,6 +4229,7 @@ async function deleteSessionFromDb(name){
 
 /* =========================================================================
    RECENT SESSIONS UI
+   -- the "Recent sessions" picker over the autosaved sessions.
    ========================================================================= */
 
 function fmtRelTime(ms){
@@ -4235,6 +4291,8 @@ document.getElementById('recentList').addEventListener('click', (e)=>{
 
 /* =========================================================================
    CLEAR WORKBENCH
+   -- close the session. The confirmation offers export-then-clear, clear (the autosave
+   stays in Recent), or discard (the autosave is deleted too).
    ========================================================================= */
 
 function clearWorkbenchView(){
