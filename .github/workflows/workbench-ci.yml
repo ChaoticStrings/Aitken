@@ -2,6 +2,7 @@ name: Workbench CI
 
 on:
   push:
+    branches: [main]
     paths:
       - 'workbench/**'
       - '.github/workflows/workbench-ci.yml'
