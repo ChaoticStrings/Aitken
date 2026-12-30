@@ -55,6 +55,9 @@ internal fun IdleControls(
             Text(
                 "START\nSESSION",
                 fontSize = 36.sp,
+                // Text inherits the theme's 24 sp line height, which made the two 36 sp lines
+                // overlap on the owner's phone; a line height must be at least the font size.
+                lineHeight = 40.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 color = Color.White

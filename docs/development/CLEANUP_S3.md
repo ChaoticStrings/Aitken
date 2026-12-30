@@ -33,16 +33,28 @@ Date 2026-12-30 · base `8197c49` (S2, PR #8) · branch `claude/project-thread-k
 - Every `Tunables` field is written into `config.json` (checked field by field; the window width
   is written from the calibration, since a preset carries its own).
 
-## On the phone: not yet done
+## On the phone
 
-The phone was not connected to this machine (`adb devices` listed nothing), so the split screens
-have not been looked at on the device. Before an install: copy the synced sessions folder
-somewhere outside the repo, pull the app's session folder with `adb`, and stop if the install
-reports a signature mismatch (never uninstall to get past it).
+- **Before installing:** nothing was recording; the installed app's signing certificate matched
+  this machine's debug key (SHA-256 `6724b894…`), so `adb install -r` could keep the app's data
+  and folder grant. Two backups were made outside the repo, both 98 entries, 706 MB:
+  `~/Documents/Aitken-sessions-backup-2026-12-30` (the synced folder, identical by `diff -r`) and
+  `~/Documents/Aitken-phone-AitkenData-2026-12-30` (pulled from the phone with `adb`).
+- **Installed** with `adb install -r`. The idle screen, the preset picker and the whole settings
+  screen (scrolled top to bottom, including the preset list) render as before. BACK was used,
+  not SAVE, so no setting changed.
+- **Found and fixed a display bug:** START SESSION's two 36 sp lines overlapped, because `Text`
+  inherits the theme's 24 sp line height. It now sets 40 sp. Seen fixed on the phone after a
+  second install. It predates the split (the split moved the code unchanged).
+- **Not looked at:** the recording screen (graph, tag buttons, D readout). Seeing it means
+  starting a session, which would add a desk recording to the owner's ride data, so it is left
+  for the owner's next ride.
 
 ## What was found
 
 - `ride-data-analysis-update.md` is cited by ten comments but was never committed. Its findings
   survive only in those comments.
+- The phone stores a noise floor of 0.1 m/s² (every recent `config.json` says so), not the v2
+  default of 0.5: an old value, or one the owner chose. Left as it is.
 - `Tunables`' KDoc claimed windows are "sample-counted", true for v1's `RollingStats` but not
   for v2, where every span is milliseconds on the sensor clock.

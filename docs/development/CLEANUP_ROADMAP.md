@@ -82,7 +82,8 @@ replace most of it, and it gets its KDoc when it lands. Note: [`CLEANUP_S2.md`](
 seams. Check on the phone, after a session backup. Note: [`CLEANUP_S3.md`](CLEANUP_S3.md).
 - [x] Split both screens (a pure move), `SettingsDraft` tested, dead `RecordingScreen` removed,
   stale comments fixed.
-- [ ] Look at the split screens on the phone (needs the phone connected).
+- [x] Looked at on the phone after a session backup; fixed START SESSION's overlapping lines.
+  The recording screen waits for the owner's next ride.
 
 ### S4 · Prototype Review mode
 Comment and tidy the Review `<script>` block section by section, and keep the section map in
