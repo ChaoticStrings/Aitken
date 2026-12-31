@@ -64,6 +64,9 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui.tooling.preview)
+    // Field map. The OpenGL build, not the default Vulkan one, which marks Vulkan 1.0 as a
+    // required feature (docs/development/DECISIONS.md, "Field map").
+    implementation(libs.maplibre.android.opengl)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

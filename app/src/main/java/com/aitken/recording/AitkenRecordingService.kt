@@ -7,6 +7,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.IBinder
 import com.aitken.app.AitkenUiState
 import com.aitken.app.PresetStore
@@ -14,6 +16,10 @@ import com.aitken.app.SettingsStore
 import com.aitken.app.Tunables
 import com.aitken.backup.BackupAgent
 import com.aitken.classifier.ClassifierConfigLoader
+import com.aitken.field.SpotApproachTracker
+import com.aitken.field.SpotCue
+import com.aitken.field.SpotPhotoFolder
+import com.aitken.field.SpotsToChase
 import com.aitken.location.AndroidGpsProvider
 import com.aitken.segment.CalibrationPreset
 import com.aitken.segment.NoiseFloorCalibrator
@@ -73,6 +79,9 @@ class AitkenRecordingService : Service() {
     private var sessionDir: File? = null
     private var activeRollingWindowMs: Long = 1_000L
     private var liveSampleCounter = 0
+    /** Set from a background thread once the field folder's spot file is read; null = no warnings. */
+    @Volatile private var spotTracker: SpotApproachTracker? = null
+    private var toneGenerator: ToneGenerator? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -98,9 +107,10 @@ class AitkenRecordingService : Service() {
         val tunables = SettingsStore.load(this)
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val dir = File(getExternalFilesDir(null) ?: filesDir, "session_$stamp")
+        val dir = File(sessionsRoot(this), "session_$stamp")
         dir.mkdirs()
         sessionDir = dir
+        AitkenUiState.sessionName.value = dir.name
 
         val storage = AndroidSafStorageAdapter(this, SharedPreferencesSafFolderGrant(this))
         backupAgent = BackupAgent(storage)
@@ -111,6 +121,8 @@ class AitkenRecordingService : Service() {
         // per ClassifierConfigLoader's own "always falls back to cache"
         // guarantee -- nothing here waits on this thread.
         Thread { ClassifierConfigLoader(storage).checkForUpdate() }.start()
+
+        startSpotWarnings()
 
         val recorder = SessionRecorder(dir)
         val tagMatcher = TagMatcher()
@@ -178,7 +190,11 @@ class AitkenRecordingService : Service() {
 
         val gps = AndroidGpsProvider(this)
         gpsProvider = gps
-        gps.start { fix -> newPipeline.onGpsFix(fix) }
+        gps.start { fix ->
+            newPipeline.onGpsFix(fix)
+            AitkenUiState.lastFix.value = fix
+            onFixForSpots(fix)
+        }
 
         val sensors = AndroidSensorStream(this)
         sensorStream = sensors
@@ -213,9 +229,57 @@ class AitkenRecordingService : Service() {
         }
         sessionDir = null
         backupAgent = null
+        spotTracker = null
+        toneGenerator?.release()
+        toneGenerator = null
+        AitkenUiState.spotAlert.value = null
+        AitkenUiState.sessionName.value = null
 
         AitkenUiState.isRecording.value = false
         AitkenUiState.phaseLabel.value = "IDLE"
+    }
+
+    /**
+     * Reads the field folder's reference spots off the recording path (its own thread, local
+     * storage only) and arms the ride warnings. Spots already photographed drop out
+     * ([SpotsToChase]). A missing folder or file just means no warnings this ride; it never
+     * delays or stops recording. The spot list is read once per session: a new file synced in
+     * mid-ride is picked up at the next START.
+     */
+    private fun startSpotWarnings() {
+        spotTracker = null
+        Thread {
+            runCatching {
+                val folder = SpotPhotoFolder(
+                    AndroidSafStorageAdapter(this, SharedPreferencesSafFolderGrant(this, SharedPreferencesSafFolderGrant.FIELD_FOLDER_KEY))
+                )
+                val spots = SpotsToChase.remaining(folder.loadSpots().spots, folder.photoCounts())
+                AitkenUiState.spotsTracked.value = spots.size.takeIf { it > 0 }
+                if (spots.isNotEmpty()) spotTracker = SpotApproachTracker(spots)
+            }
+        }.start()
+    }
+
+    /**
+     * Runs on every GPS fix (1 Hz). Wrapped so a bug in the warning logic can never reach the
+     * recording pipeline, which has already taken the fix above.
+     *
+     * Sound goes to the media stream: the rider sets its volume with the phone's keys, and Do
+     * Not Disturb doesn't silence it. WARN is two short beeps (spot ~8 s ahead), ARRIVE one
+     * long tone (inside the spot's radius now).
+     */
+    private fun onFixForSpots(fix: com.aitken.location.GpsFix) {
+        val tracker = spotTracker ?: return
+        runCatching {
+            val update = tracker.onFix(fix)
+            AitkenUiState.spotAlert.value = update.alert
+            val cue = update.cue ?: return
+            val tones = toneGenerator ?: ToneGenerator(AudioManager.STREAM_MUSIC, 100).also { toneGenerator = it }
+            when (cue) {
+                SpotCue.WARN -> tones.startTone(ToneGenerator.TONE_PROP_BEEP2, 400)
+                SpotCue.ARRIVE -> tones.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 600)
+            }
+        }
     }
 
     /** Exposes the manual-tagging call for the UI to invoke — see [RecordingPipeline.tag]. */
@@ -274,5 +338,11 @@ class AitkenRecordingService : Service() {
          */
         var instance: AitkenRecordingService? = null
             private set
+
+        /**
+         * Where sessions are recorded (app-private external storage). The field map reads the
+         * same folder to draw every tagged place, so both must agree on it.
+         */
+        fun sessionsRoot(context: Context): File = context.getExternalFilesDir(null) ?: context.filesDir
     }
 }
