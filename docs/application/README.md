@@ -16,6 +16,7 @@ One verification note per finished ticket: what was built, how it was checked, w
 | [`TICKET_10_VERIFICATION.md`](TICKET_10_VERIFICATION.md) | The continuous recording session and the foreground service |
 | [`TICKET_20_VERIFICATION.md`](TICKET_20_VERIFICATION.md) | `MainActivity` and the first screens: the app became something you can open |
 | [`FIELD_MAP_VERIFICATION.md`](FIELD_MAP_VERIFICATION.md) | The field map: reference spots, the ride warning ahead of a spot, spot photos |
+| [`PAUSE_AND_PLACE_NAMES_VERIFICATION.md`](PAUSE_AND_PLACE_NAMES_VERIFICATION.md) | Pausing a ride during a long stop, and session folders named by start and stop place |
 
 ## Formats
 

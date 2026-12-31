@@ -69,6 +69,7 @@ class RecordingPipelineTest {
         onPatchOpened: (Long) -> Unit = {},
         onPatchClosed: (RoughPatch) -> Unit = {},
         tagDebounceMs: () -> Long = { 500L },
+        onDetectionResumed: () -> Unit = {},
         now: () -> Long = { 0L }
     ): RecordingPipeline {
         val recorder = SessionRecorder(tempFolder.root, flushEveryNRows = 1)
@@ -88,6 +89,7 @@ class RecordingPipelineTest {
             endQuietMs = 15L,
             minSegmentDurationMs = 5L,
             accelerometer = accelerometer,
+            onDetectionResumed = onDetectionResumed,
             now = now
         )
     }
@@ -412,5 +414,137 @@ class RecordingPipelineTest {
         assertEquals(3, labelLines.size) // header + 2 rows
         assertTrue(labelLines[1].contains(",RANGE_START,"))
         assertTrue(labelLines[2].contains(",RANGE_END,"))
+    }
+
+    // ---- pause / resume (a long stop: petrol pump, meeting a friend) ----------------------
+    // Resume warm-up = max(rollingWindowMs, 1000ms) = 1000ms with the defaults used here.
+
+    private fun lines(name: String) = File(tempFolder.root, name).readLines()
+
+    @Test
+    fun `while paused nothing is recorded, and recording continues in the same files after resume`() {
+        val pipeline = newPipeline()
+        pipeline.calibrate() // 3 sensor rows
+        assertTrue(pipeline.pause())
+
+        pipeline.onSensorSample(sample(30 * ms, q + 6f), turning = false)
+        pipeline.onGpsFix(GpsFix(40 * ms, 18.5, 73.8, 0f, 5f))
+        assertEquals(4, lines("sensor.csv").size) // header + the 3 calibration rows only
+        assertEquals(1, lines("gps.csv").size)
+        assertEquals(1, lines("segments.csv").size)
+
+        assertTrue(pipeline.resume())
+        pipeline.onSensorSample(sample(300_000 * ms, q), turning = false)
+        pipeline.onGpsFix(GpsFix(300_005 * ms, 18.5, 73.8, 0f, 5f))
+        assertEquals(5, lines("sensor.csv").size)
+        assertEquals(2, lines("gps.csv").size)
+    }
+
+    @Test
+    fun `pause and resume are no-ops when already paused or not paused`() {
+        val pipeline = newPipeline()
+        pipeline.calibrate()
+        assertFalse(pipeline.resume())
+        assertTrue(pipeline.pause())
+        assertFalse(pipeline.pause())
+        assertTrue(pipeline.isPaused)
+        assertTrue(pipeline.resume())
+        assertFalse(pipeline.isPaused)
+    }
+
+    @Test
+    fun `pausing force-closes an open segment, and a late tap while paused still finds it`() {
+        val pipeline = newPipeline(tagMatcher = TagMatcher(tagLookbackMs = 1000L), now = { 7777L })
+        pipeline.calibrate()
+        pipeline.onSensorSample(sample(30 * ms, q + 6f), turning = false) // opens
+        pipeline.onSensorSample(sample(40 * ms, q + 4f), turning = false) // last signal @40
+
+        pipeline.pause()
+        assertEquals("1,30000000,10000000,6.000,5.099,,7777", lines("segments.csv")[1])
+        assertNull(pipeline.currentOpenSegment())
+
+        // The rider has stopped and both hands are free: the classic late tag.
+        val tap = pipeline.tag(TagKind.POINT, "Pothole")
+        assertTrue(tap is TagMatch.Matched)
+        assertEquals(30 * ms, (tap as TagMatch.Matched).segmentStartNs)
+    }
+
+    @Test
+    fun `after resume detection waits out a warm-up, then uses the session's own thresholds without rewriting config`() {
+        var calibrations = 0
+        var resumed = 0
+        val pipeline = newPipeline(onCalibrationDone = { calibrations++ }, onDetectionResumed = { resumed++ })
+        pipeline.calibrate()
+        pipeline.pause()
+        pipeline.resume()
+
+        val t0 = 600_000L // ms, ten minutes later on the sensor clock
+        // A remount knock during the warm-up is recorded but never becomes a segment.
+        pipeline.onSensorSample(sample(t0 * ms, q), turning = false)
+        pipeline.onSensorSample(sample((t0 + 500) * ms, q + 6f), turning = false)
+        pipeline.onSensorSample(sample((t0 + 990) * ms, q), turning = false)
+        assertEquals(0, resumed)
+        pipeline.onSensorSample(sample((t0 + 1000) * ms, q), turning = false) // warm-up over
+        assertEquals(1, resumed)
+
+        pipeline.onSensorSample(sample((t0 + 1010) * ms, q + 0.6f), turning = false) // 0.6 >= 0.5 floor: opens
+        pipeline.onSensorSample(sample((t0 + 1020) * ms, q + 0.6f), turning = false) // 10ms long >= 5ms minimum
+        pipeline.onSensorSample(sample((t0 + 1030) * ms, q), turning = false)
+        pipeline.onSensorSample(sample((t0 + 1040) * ms, q), turning = false) // 20ms quiet >= 15: closes
+
+        val seg = lines("segments.csv")
+        assertEquals(2, seg.size)
+        assertTrue(seg[1].startsWith("1,${(t0 + 1010) * ms},"))
+        assertEquals(1, calibrations) // config.json is written once per session, not per leg
+    }
+
+    @Test
+    fun `pauses csv records each pause on both clocks, and one the session ended in`() {
+        var wall = 1_000L
+        val pipeline = newPipeline(now = { wall })
+        pipeline.calibrate() // last sample @20ms
+        pipeline.pause()
+        wall = 2_000L
+        pipeline.resume()
+        pipeline.onSensorSample(sample(5_000 * ms, q), turning = false) // resume_ns is the first sample after resume
+        pipeline.onSensorSample(sample(5_010 * ms, q), turning = false)
+        wall = 3_000L
+        pipeline.pause()
+        pipeline.endSession()
+
+        val rows = lines("pauses.csv")
+        assertEquals(3, rows.size)
+        assertEquals("1,20000000,5000000000,1000,2000", rows[1])
+        assertEquals("1,5010000000,,3000,", rows[2])
+    }
+
+    @Test
+    fun `pausing during calibration restarts it on resume, so the stop never counts as calibration time`() {
+        var result: CalibrationResult? = null
+        val pipeline = newPipeline(onCalibrationDone = { result = it })
+        pipeline.onSensorSample(sample(0L, q), turning = false)
+        pipeline.pause()
+        pipeline.resume()
+
+        pipeline.onSensorSample(sample(5_000 * ms, q), turning = false)
+        pipeline.onSensorSample(sample(5_010 * ms, q), turning = false)
+        assertNull(result)
+        pipeline.onSensorSample(sample(5_020 * ms, q), turning = false) // third sample of the fresh run
+        assertEquals(20L, result!!.elapsedMs)
+        assertEquals(10L, result!!.cleanMs)
+    }
+
+    @Test
+    fun `ride endpoints come from recorded fixes only, so a fix while paused never names the ride`() {
+        val pipeline = newPipeline()
+        pipeline.calibrate()
+        pipeline.onGpsFix(GpsFix(30 * ms, 18.50, 73.80, 5f, 8f))
+        pipeline.pause()
+        pipeline.onGpsFix(GpsFix(40 * ms, 18.60, 73.80, 0f, 8f)) // dropped: paused
+        pipeline.resume()
+        pipeline.onSensorSample(sample(5_000 * ms, q), turning = false)
+        pipeline.onGpsFix(GpsFix(5_000 * ms, 18.52, 73.80, 5f, 8f))
+        assertEquals(18.50, pipeline.rideEndpoints.start!!.latitude, 0.0)
+        assertEquals(18.52, pipeline.rideEndpoints.stop!!.latitude, 0.0)
     }
 }

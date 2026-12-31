@@ -31,6 +31,7 @@ class SessionRecorderTest {
     private fun segmentsFile(): File = File(tempFolder.root, "segments.csv")
     private fun labelsFile(): File = File(tempFolder.root, "labels.csv")
     private fun patchesFile(): File = File(tempFolder.root, "patches.csv")
+    private fun pausesFile(): File = File(tempFolder.root, "pauses.csv")
     private fun configFile(): File = File(tempFolder.root, "config.json")
 
     private fun calibration(presetName: String? = null) = CalibrationResult(
@@ -147,6 +148,22 @@ class SessionRecorderTest {
         assertEquals("1,1000,9000,3.250,2,31.500,4.125,CLUSTER,6.500,1800000000000", lines[1])
         // the human-tag corpus is untouched
         assertEquals(1, labelsFile().readLines().size)
+    }
+
+    @Test
+    fun `writePause writes one row per pause to its own file, blank cells for a pause the session ended in`() {
+        val recorder = SessionRecorder(tempFolder.root)
+        recorder.writePause(pauseNs = 20_000_000L, resumeNs = 5_000_000_000L, pauseEpochMs = 1_000L, resumeEpochMs = 2_000L)
+        recorder.writePause(pauseNs = 6_000_000_000L, resumeNs = null, pauseEpochMs = 3_000L, resumeEpochMs = null)
+        recorder.close()
+
+        val lines = pausesFile().readLines()
+        assertEquals("schema_version,pause_ns,resume_ns,pause_epoch_ms,resume_epoch_ms", lines[0])
+        assertEquals("1,20000000,5000000000,1000,2000", lines[1])
+        assertEquals("1,6000000000,,3000,", lines[2])
+        // no other file learns about pauses: their columns, and so their schema_version, are unchanged
+        assertEquals(1, labelsFile().readLines().size)
+        assertEquals(1, segmentsFile().readLines().size)
     }
 
     @Test

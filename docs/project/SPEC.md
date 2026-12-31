@@ -157,7 +157,8 @@ different rates.
 
 > **Changed.** Five files now: `patches.csv` was added for rough patches (ticket 29). A
 > `config.json` beside them records the settings and calibrated thresholds each session ran
-> with, written once.
+> with, written once. Six since 2026-12-31: `pauses.csv` records rider pauses
+> ([`PAUSE_AND_PLACE_NAMES_VERIFICATION.md`](../application/PAUSE_AND_PLACE_NAMES_VERIFICATION.md)).
 
 **`TagMatcher`** (new) — matches a manual tap to a segment via backward lookback
 (`tagLookbackMs`, default ~8s, `[CALIBRATE]`): checks the currently-open segment

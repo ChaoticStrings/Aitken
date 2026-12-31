@@ -10,6 +10,30 @@ otherwise be re-asked in a later session.
 
 ---
 
+## D-2026-12-31 · Session names and pauses
+
+### Session folders are named by place from a places file the owner syncs · confirmed (decision card)
+`session_<stamp>_<Start>-to-<Stop>`, looked up offline in `places.csv`, which the owner builds
+with `tools/places/build_places.py` and drops in the backup folder. **Rejected:** Android's
+`Geocoder` (it sends every ride's start and end to Google: breaks the no-egress architecture
+invariant); a gazetteer bundled in the APK (the public repo would show which region the owner
+rides in, and it adds 1–2 MB); grid codes such as geohashes (no data needed, but unreadable).
+
+### The timestamp stays first in the name · default
+Atlas reads the ride's date and short id from `session_yyyyMMdd_HHmmss`, folders sort by time,
+and names can't collide; the places are a suffix, so every existing reader keeps working.
+**Rejected:** place-only names (collide on repeat rides, break Atlas's date) and putting the
+places in `config.json` only (the folder list is what the owner reads).
+
+### Committed text names sessions by timestamp only · default
+A place name next to a time reveals a routine. In docs, tests and notes, write
+`session_20261231_081500`, never the place suffix. Test fixtures use fictional places.
+
+### Pauses are a file of their own · default
+`pauses.csv`, not rows in `labels.csv` (that is the human tag corpus the classifier will learn
+from) and not new columns (which would bump every file's `schema_version`). Loaders ignore
+files they don't know, so paused sessions load everywhere unchanged.
+
 ## D-2026-12-30 · One docs tree, by topic
 
 ### Every document lives under `docs/`, in one topic folder · confirmed (the owner asked for it)

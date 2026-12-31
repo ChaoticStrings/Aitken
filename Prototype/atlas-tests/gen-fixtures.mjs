@@ -29,6 +29,9 @@ await save('session_20260905_171000_v10_nosensor.zip',{'gps.csv':gps.replace(/\n
 const cfg2=JSON.stringify({schemaVersion:1,detectorVersion:2,calibrationDurationMs:10000,stdFactor:3.0,floorStd:0.05,rollingWindowMs:500,roughSensitivity:1.0,roughPatchDistanceM:40,calibrationSource:'fresh',calibrationPresetName:null,calibratedMThreshold:6.2,calibratedDThreshold:2.1,accelMaxRangeMs2:78.4,accelName:'Test Accelerometer'},null,2);
 const patches='schema_version,start_ns,end_ns,length_m,segment_count,peak_m,max_d,trigger,speed_mps,epoch_ms\n1,95740000000000,95746000000000,48.5,3,11.2,3.4,D,7.1,1788597460000\n1,95770000000000,95776000000000,36.0,2,9.4,2.9,M,6.0,1788597490000\n';
 await save('session_20261016_081500_v2.zip',{'sensor.csv':sensor,'gps.csv':gps,'segments.csv':seg,'labels.csv':lab,'config.json':cfg2,'patches.csv':patches},'session_20261016_081500');
+// V2 named by its start and stop places (fictional), with a pause (pauses.csv, ignored by loaders)
+const pauses='schema_version,pause_ns,resume_ns,pause_epoch_ms,resume_epoch_ms\n1,95750000000000,95760000000000,1788597470000,1788597480000\n';
+await save('session_20261231_081500_Alphapur-to-Betaner.zip',{'sensor.csv':sensor,'gps.csv':gps.replace(/18\.59/g,'18.65'),'segments.csv':seg,'labels.csv':lab,'config.json':cfg2,'patches.csv':patches,'pauses.csv':pauses},'session_20261231_081500_Alphapur-to-Betaner');
 // Workbench clean bundle of the V1.0 ride: no config, same GPS => should REPLACE the plain V1.0 import
 await save('session_20260905_163505_clean.zip',{'sensor.csv':sensor,'gps.csv':gps,'segments.csv':seg10,'labels.csv':lab},'session_20260905_163505_clean');
 await save('session_20260913_095700_clean_of_v11.zip',{'sensor.csv':sensor,'gps.csv':gps,'segments.csv':seg,'labels.csv':lab},'session_20260913_095700_clean');

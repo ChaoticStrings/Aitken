@@ -21,6 +21,8 @@ import com.aitken.field.SpotCue
 import com.aitken.field.SpotPhotoFolder
 import com.aitken.field.SpotsToChase
 import com.aitken.location.AndroidGpsProvider
+import com.aitken.places.PlacesCache
+import com.aitken.places.SessionNamer
 import com.aitken.segment.CalibrationPreset
 import com.aitken.segment.NoiseFloorCalibrator
 import com.aitken.sensor.AndroidSensorStream
@@ -76,8 +78,10 @@ class AitkenRecordingService : Service() {
     private var sensorStream: AndroidSensorStream? = null
     private var gpsProvider: AndroidGpsProvider? = null
     private var backupAgent: BackupAgent? = null
+    private var placesCache: PlacesCache? = null
     private var sessionDir: File? = null
     private var activeRollingWindowMs: Long = 1_000L
+    private var activeTurnYawThresholdRadS: Float = 0f
     private var liveSampleCounter = 0
     /** Set from a background thread once the field folder's spot file is read; null = no warnings. */
     @Volatile private var spotTracker: SpotApproachTracker? = null
@@ -121,6 +125,10 @@ class AitkenRecordingService : Service() {
         // per ClassifierConfigLoader's own "always falls back to cache"
         // guarantee -- nothing here waits on this thread.
         Thread { ClassifierConfigLoader(storage).checkForUpdate() }.start()
+        // Same pattern for the owner's places.csv, which names the folder at stop.
+        val places = PlacesCache(storage, File(filesDir, PlacesCache.PLACES_FILE))
+        placesCache = places
+        Thread { places.refresh() }.start()
 
         startSpotWarnings()
 
@@ -135,6 +143,7 @@ class AitkenRecordingService : Service() {
         val preset = PresetStore.selected(this)
         val rollingWindowMs = preset?.rollingWindowMs ?: tunables.rollingWindowMs
         activeRollingWindowMs = rollingWindowMs
+        activeTurnYawThresholdRadS = tunables.turnYawThresholdRadS
         AitkenUiState.usingPreset.value = preset?.name
 
         val calibrator = NoiseFloorCalibrator(
@@ -182,16 +191,24 @@ class AitkenRecordingService : Service() {
             },
             // Live-editable mid-ride (ticket 21) -- re-read on every tap rather than
             // snapshotted once like the rest of `tunables` above.
-            tagDebounceMs = { SettingsStore.load(this).tagDebounceMs }
+            tagDebounceMs = { SettingsStore.load(this).tagDebounceMs },
+            onDetectionResumed = { AitkenUiState.phaseLabel.value = "RECORDING" }
         )
         pipeline = newPipeline
         AitkenUiState.phaseLabel.value = "CALIBRATING"
         AitkenUiState.isRecording.value = true
+        startStreams(newPipeline, tunables.turnYawThresholdRadS)
+    }
 
+    /**
+     * Starts GPS and the sensors feeding [target]. Fresh instances every time: a stopped
+     * [AndroidSensorStream] has quit its HandlerThread and can't be started again.
+     */
+    private fun startStreams(target: RecordingPipeline, turnYawThresholdRadS: Float) {
         val gps = AndroidGpsProvider(this)
         gpsProvider = gps
         gps.start { fix ->
-            newPipeline.onGpsFix(fix)
+            target.onGpsFix(fix)
             AitkenUiState.lastFix.value = fix
             onFixForSpots(fix)
         }
@@ -199,36 +216,78 @@ class AitkenRecordingService : Service() {
         val sensors = AndroidSensorStream(this)
         sensorStream = sensors
         sensors.start { sample ->
-            val turning = abs(sample.gyroZ ?: 0f) >= tunables.turnYawThresholdRadS
-            newPipeline.onSensorSample(sample, turning)
+            val turning = abs(sample.gyroZ ?: 0f) >= turnYawThresholdRadS
+            target.onSensorSample(sample, turning)
             // Recommended pipeline fix #5 (the 4 Sep 2026 ride analysis): surface
             // a still-open segment's live duration so the session screen can flag
             // it before it ever reaches the 56s/104s/311s territory the doc found.
-            val open = newPipeline.currentOpenSegment()
+            val open = target.currentOpenSegment()
             AitkenUiState.openSegmentDurationMs.value = open?.let { (it.lastSignalNs - it.startNs) / 1_000_000L }
         }
     }
 
-    private fun stopSession() {
+    private fun stopStreams() {
         sensorStream?.stop()
         gpsProvider?.stop()
-        pipeline?.endSession() // force-closes any open segment, then flushes and closes the files
-        pipeline = null
         sensorStream = null
         gpsProvider = null
+    }
 
-        // Only after endSession() above has closed the files -- BackupAgent
-        // reads them straight off disk. Best-effort and off the main thread
-        // (ticket 12): a -1 (ungranted) or partial-copy result is accepted
-        // silently here, same as BackupAgent's own documented behavior;
-        // ticket 24 is what makes "ungranted" rare, not this call.
+    /**
+     * Pauses the ride for a long stop. Sensors and GPS are switched off (a 20-minute chat
+     * at 100 Hz is ~120,000 rows of a parked scooter, and GPS is the main battery cost),
+     * the foreground service and notification stay, and the session's files stay open.
+     */
+    fun pauseSession() {
+        val p = pipeline ?: return
+        if (!p.pause()) return
+        stopStreams()
+        AitkenUiState.isPaused.value = true
+        AitkenUiState.openSegmentDurationMs.value = null
+        AitkenUiState.patchActive.value = false
+        // GPS is off, so a spot warning would freeze on its last distance.
+        AitkenUiState.spotAlert.value = null
+        AitkenUiState.phaseLabel.value = "PAUSED"
+        updateNotification("Aitken is paused")
+    }
+
+    /** Resumes after [pauseSession]: a short warm-up, then detection with the same thresholds. */
+    fun resumeSession() {
+        val p = pipeline ?: return
+        if (!p.resume()) return
+        AitkenUiState.isPaused.value = false
+        // No calibration yet means the pause came mid-calibration, which starts over.
+        AitkenUiState.phaseLabel.value = if (AitkenUiState.calibration.value == null) "CALIBRATING" else "RESUMING"
+        startStreams(p, activeTurnYawThresholdRadS)
+        updateNotification("Aitken is recording")
+    }
+
+    private fun stopSession() {
+        stopStreams()
+        val endpoints = pipeline?.rideEndpoints
+        pipeline?.endSession() // force-closes any open segment, then flushes and closes the files
+        pipeline = null
+        AitkenUiState.isPaused.value = false
+
+        // Only after endSession() above has closed the files: the folder is renamed by its
+        // start and stop places, then BackupAgent reads it straight off disk, so the backup
+        // (and Syncthing) only ever sees the final name. Best-effort and off the main thread
+        // (ticket 12): a failed rename keeps the timestamp name, and a -1 (ungranted) or
+        // partial-copy backup is accepted silently, same as BackupAgent's own documented
+        // behavior; ticket 24 is what makes "ungranted" rare, not this call.
         val dir = sessionDir
         val agent = backupAgent
-        if (dir != null && agent != null) {
-            Thread { agent.enqueueBackup(dir) }.start()
+        val places = placesCache
+        if (dir != null) {
+            Thread {
+                val name = SessionNamer.name(dir.name, endpoints?.start, endpoints?.stop, places?.index())
+                val finalDir = SessionNamer.rename(dir, name)
+                agent?.enqueueBackup(finalDir)
+            }.start()
         }
         sessionDir = null
         backupAgent = null
+        placesCache = null
         spotTracker = null
         toneGenerator?.release()
         toneGenerator = null
@@ -313,13 +372,18 @@ class AitkenRecordingService : Service() {
         return preset
     }
 
-    private fun buildNotification(): Notification {
+    private fun updateNotification(title: String) {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(NOTIFICATION_ID, buildNotification(title))
+    }
+
+    private fun buildNotification(title: String = "Aitken is recording"): Notification {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Recording", NotificationManager.IMPORTANCE_LOW)
         )
         return Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("Aitken is recording")
+            .setContentTitle(title)
             .setSmallIcon(android.R.drawable.ic_menu_compass) // TODO [build]: swap for a real launcher-derived icon
             .build()
     }

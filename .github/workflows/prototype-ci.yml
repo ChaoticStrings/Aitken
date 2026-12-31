@@ -1,5 +1,5 @@
 # Tests the live tools: the Datasets converters (Python, stdlib only), the Python
-# detector replay against the Kotlin golden file, and the Prototype Workbench
+# detector replay against the Kotlin golden file, the places.csv builder, and the Prototype Workbench
 # (Prototype/workbench.html) in real headless Chrome (suite 12 is its detector parity check).
 # Same trigger rules and required-check caveat as android-ci.yml.
 name: Prototype + Datasets CI
@@ -12,6 +12,7 @@ on:
       - 'Datasets/**'
       - 'fixtures/**'
       - 'tools/replay/**'
+      - 'tools/places/**'
       - 'docs/workbench/README.md'   # suite 13 checks the section map against workbench.html
       - '.github/workflows/prototype-ci.yml'
   pull_request:
@@ -20,6 +21,7 @@ on:
       - 'Datasets/**'
       - 'fixtures/**'
       - 'tools/replay/**'
+      - 'tools/places/**'
       - 'docs/workbench/README.md'   # suite 13 checks the section map against workbench.html
       - '.github/workflows/prototype-ci.yml'
   workflow_dispatch:
@@ -56,6 +58,8 @@ jobs:
           python-version: '3.12'
       - name: Parity test
         run: python -m unittest discover -s tools/replay -v
+      - name: places.csv builder tests
+        run: python -m unittest discover -s tools/places -v
 
   atlas:
     name: Workbench browser suites

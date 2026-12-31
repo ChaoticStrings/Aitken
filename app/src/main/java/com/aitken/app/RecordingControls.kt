@@ -126,10 +126,11 @@ internal fun SaveCalibrationRow(statusText: String) {
 }
 
 /**
- * The ride controls under the graph, in a 2 × 3 grid of riding-size targets: POTHOLE, BUMP and
+ * The ride controls under the graph, in three rows of riding-size targets: POTHOLE, BUMP and
  * SPEED BREAKER tag the segment just ridden over (late taps snap back, see
  * [com.aitken.tagging.TagMatcher]); [DReadout] shows roughness where the old rough-stretch
- * button was; SETTINGS; and STOP SESSION, which asks for confirmation first.
+ * button was; then SETTINGS, PAUSE/RESUME ([PauseResumeButton]) and STOP SESSION, the last two
+ * asking for confirmation before they stop recording.
  *
  * @param tagsEnabled false while calibrating: a tap then has no detector to match against, so
  *   it is discarded rather than queued (ticket 22).
@@ -194,10 +195,12 @@ internal fun TagButtons(
         Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
                 onClick = onOpenSettings,
-                modifier = Modifier.weight(1f).fillMaxHeight()
+                modifier = Modifier.weight(0.8f).fillMaxHeight()
             ) {
-                Text("SETTINGS", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                // 14 sp, not 18: the row now holds three buttons and "SETTINGS" must fit on one line.
+                Text("SETTINGS", fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
+            PauseResumeButton(modifier = Modifier.weight(1f))
             Button(
                 // No longer stops immediately on tap -- see showStopConfirm above.
                 onClick = { showStopConfirm = true },
