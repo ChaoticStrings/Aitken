@@ -82,6 +82,16 @@ existing `schema_version` changes.
 - **Syncthing will carry `places.csv` to the phone.** The synced folder is send-and-receive,
   so a file dropped in its root on the computer reaches the phone's backup folder root, which
   is where `PlacesCache` reads it from.
+- **GeoNames alone names rides only roughly.** A dry run of the naming rule on the 15 newest
+  real rides, with a `places.csv` built from the GeoNames country dump (86 places within 40 km):
+  28 of 30 ends got a place, but typically 1.7–2.3 km from it, against the 3 km reach. In the
+  owner's city GeoNames lists few neighbourhoods, misses several big ones (one exists only as a
+  bus stop), and for one area holds an old, superseded name whose point lies nearer the rides
+  than the modern one's, so almost every ride ended at the old name. One stop point recurs in
+  9 of the 15 rides. Conclusion: GeoNames is a fallback; the owner's own places (small radius,
+  `--own`) are what make names exact. Widening the 3 km reach would only remove the two
+  Unplaced ends at the cost of vaguer names everywhere. (Place names are deliberately not
+  quoted here: this repo is public.)
 - **A pre-existing race, now closed.** GPS fixes (main looper) and sensor samples (sensor
   thread) could already interleave inside `NoiseFloorCalibrator.markMotion` and `push`, which
   share an `ArrayList`. Synchronizing the pipeline's entry points fixes it without a test,
