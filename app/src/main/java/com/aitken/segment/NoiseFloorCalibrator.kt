@@ -150,6 +150,30 @@ class NoiseFloorCalibrator(
         return done
     }
 
+    /**
+     * Forgets everything measured so far, as if newly built. Used when a ride is paused during
+     * calibration: the stop leaves minutes of gap on the sensor clock, which would otherwise
+     * count towards the 3x elapsed cap, and the phone may come back on the mount at a
+     * different angle, so the measurement starts over rather than mixing the two.
+     */
+    fun reset() {
+        pending.clear()
+        dirtyIntervals.clear()
+        sliding.reset()
+        firstNs = null
+        latestNs = 0L
+        done = false
+        pausedNow = false
+        prevPrevDev = null
+        prevDev = null
+        peakSum = 0.0
+        peakCount = 0
+        maxRoughness = 0f
+        windowFilled = false
+        prevCleanNs = null
+        cleanNs = 0L
+    }
+
     fun result(): CalibrationResult {
         val meanPeak = if (peakCount > 0) (peakSum / peakCount).toFloat() else 0f
         val filledRoughness = if (windowFilled) maxRoughness else 0f

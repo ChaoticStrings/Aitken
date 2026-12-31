@@ -12,9 +12,9 @@ import java.io.FileWriter
 import java.util.Locale
 
 /**
- * Crash-safe incremental writer owning all six session files (sensor, gps,
- * segments, labels, patches, and config) behind one interface, centralizing the
- * flush guarantee so it lives in exactly one place. Each of the five
+ * Crash-safe incremental writer owning all seven session files (sensor, gps,
+ * segments, labels, patches, pauses and config) behind one interface, centralizing the
+ * flush guarantee so it lives in exactly one place. Each of the six
  * incremental files carries its own independent `schema_version`
  * (architecture invariant 2, T2) since they evolve at different rates;
  * [writeConfig]'s config.json is written once, not incrementally, so it
@@ -100,6 +100,20 @@ class SessionRecorder(private val sessionDir: File, flushEveryNRows: Int = 100) 
         flushEveryNRows
     )
 
+    /**
+     * Rider pauses (a long stop: a petrol pump, meeting a friend). One row per pause, on both
+     * clocks: `pause_ns`/`resume_ns` on the sensor timeline, so a reader can tell a deliberate
+     * gap in sensor.csv from a dropout, and `*_epoch_ms` wall-clock. `resume_ns` is the first
+     * sample after resuming; both resume cells are blank if the session ended while paused.
+     * A file of its own, so no existing file's columns (or `schema_version`) change, and the
+     * Workbench, which ignores files it doesn't know, loads paused sessions as before.
+     */
+    private val pausesFile = CsvFile(
+        File(sessionDir, "pauses.csv"),
+        "schema_version,pause_ns,resume_ns,pause_epoch_ms,resume_epoch_ms",
+        flushEveryNRows
+    )
+
     fun writeSensorSample(
         timestampSensorNs: Long,
         accelX: Float, accelY: Float, accelZ: Float,
@@ -147,6 +161,18 @@ class SessionRecorder(private val sessionDir: File, flushEveryNRows: Int = 100) 
                 patch.trigger.name, speedMps.csv(), epochMs.toString()
             )
         )
+    }
+
+    fun writePause(pauseNs: Long?, resumeNs: Long?, pauseEpochMs: Long, resumeEpochMs: Long?) {
+        pausesFile.writeRow(
+            listOf(
+                SCHEMA_VERSION.toString(), pauseNs?.toString() ?: "", resumeNs?.toString() ?: "",
+                pauseEpochMs.toString(), resumeEpochMs?.toString() ?: ""
+            )
+        )
+        // A pause is rare and the rider may well kill the app during a long stop: never leave
+        // the row sitting in the buffer.
+        pausesFile.flush()
     }
 
     /**
@@ -218,7 +244,7 @@ class SessionRecorder(private val sessionDir: File, flushEveryNRows: Int = 100) 
         )
     }
 
-    /** Flushes and closes all five incrementally-written CSV files. Call when a session ends.
+    /** Flushes and closes all six incrementally-written CSV files. Call when a session ends.
      *  ([writeConfig]'s config.json needs no closing — it's one synchronous write, not a stream.) */
     fun close() {
         sensorFile.close()
@@ -226,6 +252,7 @@ class SessionRecorder(private val sessionDir: File, flushEveryNRows: Int = 100) 
         segmentsFile.close()
         labelsFile.close()
         patchesFile.close()
+        pausesFile.close()
     }
 
     private companion object {
@@ -270,6 +297,11 @@ private class CsvFile(
             writer.flush()
             rowsSinceFlush = 0
         }
+    }
+
+    fun flush() {
+        writer.flush()
+        rowsSinceFlush = 0
     }
 
     fun close() {

@@ -5,6 +5,7 @@ import com.aitken.dsp.JerkFilter
 import com.aitken.dsp.RollingStats
 import com.aitken.dsp.Verticalizer
 import com.aitken.location.GpsFix
+import com.aitken.places.RideEndpoints
 import com.aitken.segment.CalibrationPreset
 import com.aitken.segment.CalibrationResult
 import com.aitken.segment.ClosedSegment
@@ -42,6 +43,22 @@ import kotlin.math.abs
  *    window to settle.
  *  - DETECTING: [SegmentDetector] (M threshold) and [RoughPatchTracker] (D
  *    threshold + distance) run on every sample.
+ *  - RESUMING (after [resume]): like WARMING_UP, but with the thresholds this session
+ *    already calibrated, then back to DETECTING ([onDetectionResumed]).
+ *
+ * Threading: sensor samples arrive on the sensor HandlerThread, GPS fixes on the main looper,
+ * and taps, pause and resume from the UI. Every entry point is `@Synchronized` so they never
+ * interleave (before pause existed, a GPS fix could already race a sample inside the
+ * calibrator's interval list). One uncontended lock per sample at 100 Hz costs nothing
+ * measurable.
+ *
+ * [pause] / [resume] split one session into legs around a long stop (a petrol pump, a chat
+ * with a friend) instead of ending it. While paused nothing is written; each pause becomes
+ * a row of `pauses.csv`. A pause closes the open segment and rough patch (the rider has
+ * stopped, so whatever was open has ended), and the gravity estimate and the filters start
+ * again on resume because the phone may have been taken off the mount and put back at a
+ * different angle. The calibrated thresholds are kept: they describe the mount and the
+ * rider, which a stop doesn't change. A pause during CALIBRATING restarts calibration.
  *
  * `turning` is supplied per sample by the caller — real yaw-rate
  * thresholding from the gyro is a detail of [AitkenRecordingService].
@@ -84,20 +101,41 @@ class RecordingPipeline(
      * Minimum time between two [tag] calls of the same (kind, label) before
      * the second is ignored outright (ticket 21). Read fresh on every call.
      */
-    private val tagDebounceMs: () -> Long = { 500L }
+    private val tagDebounceMs: () -> Long = { 500L },
+    /** Detection is running again after a [resume] and its warm-up. */
+    private val onDetectionResumed: () -> Unit = {}
 ) {
 
-    private enum class Phase { CALIBRATING, WARMING_UP, DETECTING }
+    private enum class Phase { CALIBRATING, WARMING_UP, RESUMING, DETECTING }
 
     private var phase = if (preset != null) Phase.WARMING_UP else Phase.CALIBRATING
     private var detector: SegmentDetector? = null
     private var tracker: RoughPatchTracker? = null
     private var latestSpeedMps: Float? = null
 
+    /** First and last good recorded fixes, for naming the session folder at stop. */
+    val rideEndpoints = RideEndpoints()
+
+    /** Thresholds the session detects with, kept so a resumed leg uses the same ones. */
+    private var calibration: CalibrationResult? = null
+
+    /** True between [pause] and [resume]: every sample and fix is dropped unrecorded. */
+    var isPaused: Boolean = false
+        private set
+
+    /** The pause waiting for its first post-resume sample before its row can be written. */
+    private var openPause: PauseRecord? = null
+
+    /** First sample of the current warm-up (WARMING_UP or RESUMING). */
+    private var warmupStartNs: Long? = null
+
+    private class PauseRecord(val pauseNs: Long?, val pauseEpochMs: Long) {
+        var resumeEpochMs: Long? = null
+    }
+
     private val sliding = SlidingMean(rollingWindowMs)
     private val odometer = Odometer()
     private val motionWatcher = LongitudinalMotionWatcher()
-    private var firstSensorTimestampNs: Long? = null
 
     /**
      * The most recently seen sensor sample's own timestamp — used as "now"
@@ -113,9 +151,12 @@ class RecordingPipeline(
     private val lastTagTimestampNs = mutableMapOf<Pair<TagKind, String>, Long>()
 
     /** Caller feeds every GPS fix here as it arrives. */
+    @Synchronized
     fun onGpsFix(fix: GpsFix) {
+        if (isPaused) return
         latestSpeedMps = fix.speedMps
         recorder.writeGpsFix(fix)
+        rideEndpoints.onFix(fix)
 
         val at = lastSensorTimestampNs ?: return
         odometer.onSpeed(at, fix.speedMps)
@@ -131,10 +172,18 @@ class RecordingPipeline(
      * @param turning true if yaw rate is currently over threshold —
      * suppresses new segment starts and excludes the sample from calibration.
      */
+    @Synchronized
     fun onSensorSample(sample: SensorStream.SensorSample, turning: Boolean) {
+        if (isPaused) return
         val ts = sample.timestampNs
         lastSensorTimestampNs = ts
-        if (firstSensorTimestampNs == null) firstSensorTimestampNs = ts
+        if (warmupStartNs == null) warmupStartNs = ts
+        openPause?.let { p ->
+            if (p.resumeEpochMs != null) {
+                recorder.writePause(p.pauseNs, ts, p.pauseEpochMs, p.resumeEpochMs)
+                openPause = null
+            }
+        }
 
         val accel = sample.accelArray
         val g = gravity.update(accel)
@@ -162,7 +211,7 @@ class RecordingPipeline(
             }
             Phase.WARMING_UP -> {
                 val warmupMs = maxOf(rollingWindowMs, MIN_WARMUP_MS)
-                val elapsedMs = (ts - (firstSensorTimestampNs ?: ts)) / 1_000_000L
+                val elapsedMs = (ts - (warmupStartNs ?: ts)) / 1_000_000L
                 onCalibrationProgress((elapsedMs.toFloat() / warmupMs).coerceIn(0f, 1f))
                 val p = preset
                 if (p != null && elapsedMs >= warmupMs) {
@@ -174,6 +223,15 @@ class RecordingPipeline(
                             presetName = p.name
                         )
                     )
+                }
+            }
+            Phase.RESUMING -> {
+                val warmupMs = maxOf(rollingWindowMs, MIN_WARMUP_MS)
+                val elapsedMs = (ts - (warmupStartNs ?: ts)) / 1_000_000L
+                val c = calibration
+                if (c != null && elapsedMs >= warmupMs) {
+                    startDetecting(c, resumed = true)
+                    onDetectionResumed()
                 }
             }
             Phase.DETECTING -> {
@@ -216,6 +274,7 @@ class RecordingPipeline(
      * [tagDebounceMs] ago — a debounced tap is dropped outright: it never
      * reaches [TagMatcher] and nothing is written to disk.
      */
+    @Synchronized
     fun tag(kind: TagKind, label: String): TagMatch? {
         val tapTimestampNs = lastSensorTimestampNs ?: return null
 
@@ -240,14 +299,67 @@ class RecordingPipeline(
         return match
     }
 
+    /**
+     * Pauses the session. The open segment and rough patch are closed and written now (a
+     * late tap while paused still finds that segment, stamped at the last sample), and
+     * nothing more is recorded until [resume].
+     *
+     * @return false if already paused.
+     */
+    @Synchronized
+    fun pause(): Boolean {
+        if (isPaused) return false
+        closeOpenFeatures()
+        detector = null
+        tracker = null
+        openPause = PauseRecord(lastSensorTimestampNs, now())
+        isPaused = true
+        return true
+    }
+
+    /**
+     * Resumes after [pause]: detection restarts after a warm-up (RESUMING) with this
+     * session's thresholds, or calibration starts over if the pause came before it finished.
+     *
+     * @return false if not paused.
+     */
+    @Synchronized
+    fun resume(): Boolean {
+        if (!isPaused) return false
+        openPause?.resumeEpochMs = now()
+        gravity.reset()
+        jerkFilter.reset()
+        rollingStats.reset()
+        sliding.reset()
+        warmupStartNs = null
+        phase = when (phase) {
+            Phase.CALIBRATING -> {
+                calibrator.reset()
+                Phase.CALIBRATING
+            }
+            Phase.WARMING_UP -> Phase.WARMING_UP
+            Phase.RESUMING, Phase.DETECTING -> Phase.RESUMING
+        }
+        isPaused = false
+        return true
+    }
+
     /** Ends the session: force-closes any open segment and patch, then flushes and closes all files. */
+    @Synchronized
     fun endSession() {
-        detector?.endSession()?.let { emitClosed(it) }
-        tracker?.endSession()?.let { handle(it) }
+        closeOpenFeatures()
+        openPause?.let { recorder.writePause(it.pauseNs, null, it.pauseEpochMs, it.resumeEpochMs) }
+        openPause = null
         recorder.close()
     }
 
-    private fun startDetecting(result: CalibrationResult) {
+    private fun closeOpenFeatures() {
+        detector?.endSession()?.let { emitClosed(it) }
+        tracker?.endSession()?.let { handle(it) }
+    }
+
+    private fun startDetecting(result: CalibrationResult, resumed: Boolean = false) {
+        calibration = result
         detector = SegmentDetector(
             mThreshold = result.mThreshold,
             endQuietMs = endQuietMs,
@@ -259,7 +371,7 @@ class RecordingPipeline(
             roughnessMemoryMs = rollingWindowMs
         )
         phase = Phase.DETECTING
-        onCalibrationDone(result)
+        if (!resumed) onCalibrationDone(result)
     }
 
     private fun emitClosed(closed: ClosedSegment) {

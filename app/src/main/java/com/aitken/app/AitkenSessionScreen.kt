@@ -36,8 +36,9 @@ import com.aitken.storage.StorageGrantScreen
  *   SETTINGS. Deliberately not auto-start (confirmed with Vision): one deliberate tap before
  *   setting off, never a surprise recording.
  * - **Recording**: the M/D graph ([MdGraph]) above the ride controls in `RecordingControls.kt`
- *   ([TagButtons]): three tag buttons, the live D reading, SETTINGS and STOP SESSION. While calibrating, [CalibratingBanner] replaces the status line and taps are
- *   discarded.
+ *   ([TagButtons]): three tag buttons, the live D reading, SETTINGS, PAUSE/RESUME and STOP
+ *   SESSION. While calibrating, [CalibratingBanner] replaces the status line and taps are
+ *   discarded. While paused, [PausedPanel] (in `PauseControls.kt`) replaces the graph.
  * - The settings screen and the one-time backup-folder prompt replace it entirely while open.
  *
  * Every touch target is sized for riding, not sitting at a desk (see `BigTagButton`).
@@ -48,6 +49,7 @@ fun AitkenSessionScreen() {
     val context = LocalContext.current
     val isRecording by AitkenUiState.isRecording
     val phaseLabel by AitkenUiState.phaseLabel
+    val isPaused by AitkenUiState.isPaused
     var showSettings by remember { mutableStateOf(false) }
     val storageGrant = remember { SharedPreferencesSafFolderGrant(context) }
     // Computed once per app process, not re-checked on every recomposition --
@@ -97,7 +99,7 @@ fun AitkenSessionScreen() {
                 if (isRecording) "● $phaseLabel" else "○ IDLE",
                 color = when {
                     !isRecording -> Color(0xFF78909C)
-                    phaseLabel == "CALIBRATING" -> Color(0xFFFFA726)
+                    phaseLabel == "CALIBRATING" || isPaused -> Color(0xFFFFA726)
                     else -> Color(0xFF4FC3F7)
                 },
                 fontSize = 20.sp,
@@ -122,9 +124,13 @@ fun AitkenSessionScreen() {
                 onOpenSettings = { showSettings = true }
             )
         } else {
-            MdGraph(modifier = Modifier.weight(0.42f).fillMaxWidth(), tunables = tunables)
+            if (isPaused) {
+                PausedPanel(modifier = Modifier.weight(0.42f).fillMaxWidth())
+            } else {
+                MdGraph(modifier = Modifier.weight(0.42f).fillMaxWidth(), tunables = tunables)
+            }
 
-            if (phaseLabel == "CALIBRATING") {
+            if (phaseLabel == "CALIBRATING" && !isPaused) {
                 val calibrationProgress by AitkenUiState.calibrationProgress
                 val calibrationPaused by AitkenUiState.calibrationPaused
                 val usingPreset by AitkenUiState.usingPreset
@@ -157,7 +163,8 @@ fun AitkenSessionScreen() {
                 onOpenSettings = { showSettings = true },
                 // Discarded outright, not queued -- a tap during CALIBRATING has no
                 // detector to match against yet (ticket 22).
-                tagsEnabled = phaseLabel != "CALIBRATING"
+                // Paused mid-calibration there is still nothing to match, so the same rule holds.
+                tagsEnabled = phaseLabel != "CALIBRATING" && AitkenUiState.calibration.value != null
             )
         }
     }

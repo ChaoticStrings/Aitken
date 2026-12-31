@@ -32,6 +32,8 @@ object AitkenUiState {
 
     val phaseLabel = mutableStateOf("IDLE")
     val isRecording = mutableStateOf(false)
+    /** The session is paused for a long stop: nothing is recorded until RESUME. */
+    val isPaused = mutableStateOf(false)
     val waveform: SnapshotStateList<LiveSample> = mutableStateListOf()
     val recentSegments: SnapshotStateList<ClosedSegment> = mutableStateListOf()
     val lastTagResult = mutableStateOf<String?>(null)
@@ -91,6 +93,7 @@ object AitkenUiState {
         recentSegments.clear()
         phaseLabel.value = "IDLE"
         isRecording.value = false
+        isPaused.value = false
         lastTagResult.value = null
         calibrationProgress.value = 0f
         calibration.value = null

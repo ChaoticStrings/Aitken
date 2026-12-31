@@ -154,4 +154,25 @@ class NoiseFloorCalibratorTest {
         assertEquals(0.1f, r.mThreshold, 1e-6f)
         assertEquals(0.1f, r.dThreshold, 1e-6f)
     }
+
+    @Test
+    fun `reset forgets everything, so a calibration interrupted by a pause starts over cleanly`() {
+        // A pause mid-calibration leaves a gap of minutes on the sensor clock. Without a reset,
+        // the gap would count as elapsed time (hitting the 3x cap at once) and the first
+        // post-pause sample would be judged next to a pre-pause one.
+        val c = calibrator(durationMs = 50L)
+        c.feed(0, 4f); c.feed(10, 0f); c.feed(20, 4f) // a peak before the pause
+        c.markMotion(0L, 100 * ms)
+
+        c.reset()
+        assertFalse(c.isDone)
+        assertEquals(0f, c.progressFraction, 1e-6f)
+
+        val fresh = calibrator(durationMs = 50L)
+        val after = (0..6).map { i -> c.feed(600_000L + i * 10L, 0f) }
+        val ref = (0..6).map { i -> fresh.feed(600_000L + i * 10L, 0f) }
+        assertEquals(ref, after)
+        assertEquals(fresh.result(), c.result())
+        assertEquals(0, c.result().peakCount)
+    }
 }
