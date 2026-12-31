@@ -1,9 +1,12 @@
 package com.aitken.app
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,9 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -43,14 +48,17 @@ import com.aitken.field.ReferenceSpot
 import com.aitken.field.SpotFileResult
 import com.aitken.field.SpotNeed
 import com.aitken.field.SpotPhotoFolder
+import com.aitken.field.SpotsToChase
 import com.aitken.map.MapLibreSpotMapRenderer
 import com.aitken.map.MapMarkers
+import com.aitken.map.MapStatus
 import com.aitken.map.MapTap
 import com.aitken.map.SpotMapRenderer
 import com.aitken.recording.AitkenRecordingService
 import com.aitken.storage.AndroidSafStorageAdapter
 import com.aitken.storage.SharedPreferencesSafFolderGrant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -63,6 +71,7 @@ import kotlinx.coroutines.withContext
  * Opening this screen never touches a recording in progress: it only reads finished files and
  * the live state the service already publishes.
  *
+ * @param onBack closes the map; called by Android's back gesture once no card or panel is open.
  * @param focusSpotId spot to centre on when opened from the ride warning banner.
  */
 @Composable
@@ -77,6 +86,8 @@ fun FieldMapScreen(onBack: () -> Unit, focusSpotId: String? = null, renderer: Sp
     var photoCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var tapped by remember { mutableStateOf<MapTap>(if (focusSpotId != null) MapTap.Spot(focusSpotId) else MapTap.Nothing) }
     var message by remember { mutableStateOf<String?>(null) }
+    var infoOpen by remember { mutableStateOf(false) }
+    var mapStatus by remember { mutableStateOf(MapStatus.LOADING) }
     // Survives the camera app pushing this process out of memory while the photo is taken.
     var cameraSpotId by rememberSaveable { mutableStateOf<String?>(null) }
     val rider by AitkenUiState.lastFix
@@ -120,57 +131,149 @@ fun FieldMapScreen(onBack: () -> Unit, focusSpotId: String? = null, renderer: Sp
         if (uri != null && spot != null) saveWith { FieldPhotoIntake.saveFromPicker(context, uri, folder, spot, scan?.spans.orEmpty()) }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(Color(0xFF0E1116)).systemBarsPadding().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onBack, modifier = Modifier.height(56.dp)) { Text("BACK", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(spotSummary(spotFile, photoCounts), color = Color(0xFFCFD8DC), fontSize = 13.sp)
-                Text(tagSummary(scan), color = Color(0xFF90A4AE), fontSize = 12.sp)
-            }
-            OutlinedButton(onClick = { folderPicker.launch(null) }, modifier = Modifier.height(56.dp)) {
-                Text(if (grant.grantedUri() == null) "FIELD\nFOLDER" else "FOLDER", fontSize = 12.sp, lineHeight = 14.sp)
-            }
+    // Android's back gesture peels off one layer at a time: the open card, then the expanded
+    // bubble, then the map itself. Without this, back would close the whole Activity.
+    BackHandler {
+        when {
+            tapped != MapTap.Nothing -> { tapped = MapTap.Nothing; message = null }
+            infoOpen -> infoOpen = false
+            else -> onBack()
         }
-        Legend()
+    }
+    LaunchedEffect(message) {
+        // A save result is worth a glance, not a permanent strip over the map.
+        if (message != null) { delay(5_000); message = null }
+    }
 
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            renderer.Render(
-                markers = MapMarkers(scan?.clusters.orEmpty(), spots, photoCounts, if (isRecording) rider else null, focusSpotId),
-                onTap = { tapped = it; message = null },
-                modifier = Modifier.fillMaxSize()
-            )
-        }
+    // The map fills the whole screen, under the status and navigation bars; everything else
+    // floats on it. The dark background shows only for the moment before the first tiles draw.
+    Box(modifier = Modifier.fillMaxSize().background(MAP_BACKGROUND)) {
+        renderer.Render(
+            markers = MapMarkers(scan?.clusters.orEmpty(), spots, photoCounts, if (isRecording) rider else null, focusSpotId),
+            onTap = { tapped = it; message = null; infoOpen = false },
+            onStatus = { mapStatus = it },
+            modifier = Modifier.fillMaxSize()
+        )
 
-        alert?.let { SpotAlertBanner(it) { tapped = MapTap.Spot(it.spot.id) } }
-        message?.let { Text(it, color = Color(0xFFFFD600), fontSize = 13.sp) }
-
-        when (val t = tapped) {
-            is MapTap.Spot -> spotById(t.id)?.let { spot ->
-                SpotCard(
-                    spot = spot,
-                    photos = photoCounts[spot.id] ?: 0,
-                    distanceM = rider?.takeIf { isRecording }?.let { Geo.distanceM(it.latitude, it.longitude, spot.latitude, spot.longitude) },
-                    canSave = grant.grantedUri() != null,
-                    onCamera = { cameraSpotId = spot.id; camera.launch(FieldPhotoIntake.cameraUri(context)) },
-                    onAttach = { pickerSpotId = spot.id; picker.launch(arrayOf("image/*")) },
-                    onClose = { tapped = MapTap.Nothing }
+        Column(
+            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            alert?.let { SpotAlertBanner(it) { tapped = MapTap.Spot(it.spot.id); infoOpen = false } }
+            if (mapStatus == MapStatus.OFFLINE) {
+                // Seen on the owner's phone: Android itself blocked the app's network, so the
+                // roads never loaded. Say so, and say where to fix it.
+                Text(
+                    "Map offline: no roads, markers only. Check signal, or allow network for Aitken in Android's app settings, then reopen the map.",
+                    color = Color(0xFFFFA726), fontSize = 13.sp,
+                    modifier = Modifier.background(PANEL, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
-            is MapTap.Cluster -> scan?.clusters?.getOrNull(t.index)?.let { c ->
-                Column(modifier = Modifier.fillMaxWidth().background(Color(0xFF1A1F26), RoundedCornerShape(12.dp)).padding(12.dp)) {
-                    Text(c.counts.entries.joinToString("  ") { "${it.key} ×${it.value}" }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    val approx = c.members.count { !it.snappedToSegment }
-                    Text(
-                        "${c.rides} ride${if (c.rides == 1) "" else "s"}" +
-                            if (approx > 0) " · $approx tag${if (approx == 1) "" else "s"} placed at the tap, up to ~40 m late" else "",
-                        color = Color(0xFF90A4AE), fontSize = 13.sp
+            message?.let {
+                Text(
+                    it, color = Color(0xFFFFD600), fontSize = 13.sp,
+                    modifier = Modifier.background(PANEL, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            when (val t = tapped) {
+                is MapTap.Spot -> spotById(t.id)?.let { spot ->
+                    SpotCard(
+                        spot = spot,
+                        photos = photoCounts[spot.id] ?: 0,
+                        distanceM = rider?.takeIf { isRecording }?.let { Geo.distanceM(it.latitude, it.longitude, spot.latitude, spot.longitude) },
+                        canSave = grant.grantedUri() != null,
+                        onCamera = { cameraSpotId = spot.id; camera.launch(FieldPhotoIntake.cameraUri(context)) },
+                        onAttach = { pickerSpotId = spot.id; picker.launch(arrayOf("image/*")) },
+                        onClose = { tapped = MapTap.Nothing }
+                    )
+                }
+                is MapTap.Cluster -> scan?.clusters?.getOrNull(t.index)?.let { c ->
+                    Column(modifier = Modifier.fillMaxWidth().background(PANEL, RoundedCornerShape(16.dp)).clickable { tapped = MapTap.Nothing }.padding(14.dp)) {
+                        Text(c.counts.entries.joinToString("  ") { "${it.key} ×${it.value}" }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        val approx = c.members.count { !it.snappedToSegment }
+                        Text(
+                            "${c.rides} ride${if (c.rides == 1) "" else "s"}" +
+                                if (approx > 0) " · $approx tag${if (approx == 1) "" else "s"} placed at the tap, up to ~40 m late" else "",
+                            color = Color(0xFF90A4AE), fontSize = 13.sp
+                        )
+                    }
+                }
+                MapTap.Nothing -> {
+                    if (infoOpen) {
+                        InfoPanel(
+                            spotLine = spotSummary(spotFile, photoCounts),
+                            tagLine = tagSummary(scan),
+                            hasFolder = grant.grantedUri() != null,
+                            onPickFolder = { folderPicker.launch(null) }
+                        )
+                    }
+                    InfoBubble(
+                        left = SpotsToChase.remaining(spots, photoCounts).size,
+                        needsAttention = grant.grantedUri() == null || spotFile?.fileError != null,
+                        loading = spotFile == null || scan == null,
+                        open = infoOpen,
+                        onClick = { infoOpen = !infoOpen }
                     )
                 }
             }
-            MapTap.Nothing -> Unit
+        }
+    }
+}
+
+private val MAP_BACKGROUND = Color(0xFF0E1116)
+private val PANEL = Color(0xF21A1F26) // 95 % opaque: the map stays faintly visible behind cards
+
+/**
+ * The status that used to be a strip across the top, folded into one thumb-sized circle in the
+ * lower right: how many spots still want something. Orange "!" means the field folder isn't
+ * chosen or the spot file can't be read; open it to see which.
+ */
+@Composable
+private fun InfoBubble(left: Int, needsAttention: Boolean, loading: Boolean, open: Boolean, onClick: () -> Unit) {
+    val ring = when {
+        needsAttention -> Color(0xFFFFA726)
+        left > 0 -> Color(0xFFFFD600)
+        else -> Color(0xFF78909C)
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(64.dp)
+            .background(PANEL, CircleShape)
+            .border(3.dp, ring, CircleShape)
+            .clickable(onClick = onClick)
+    ) {
+        when {
+            open -> Text("×", color = Color.White, fontSize = 28.sp)
+            needsAttention -> Text("!", color = ring, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            loading -> Text("…", color = Color.White, fontSize = 22.sp)
+            else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("$left", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp)
+                Text("left", color = Color(0xFF90A4AE), fontSize = 10.sp, lineHeight = 10.sp)
+            }
+        }
+    }
+}
+
+/** The bubble opened: what was read, the marker key, and the field folder choice. */
+@Composable
+private fun InfoPanel(spotLine: String, tagLine: String, hasFolder: Boolean, onPickFolder: () -> Unit) {
+    Column(
+        modifier = Modifier.widthIn(max = 340.dp).background(PANEL, RoundedCornerShape(16.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(spotLine, color = Color(0xFFCFD8DC), fontSize = 14.sp)
+        Text(tagLine, color = Color(0xFF90A4AE), fontSize = 13.sp)
+        Legend()
+        if (!hasFolder) Text("Choose the Field folder inside Shared so spots load and photos can be saved.", color = Color(0xFFFFA726), fontSize = 13.sp)
+        OutlinedButton(onClick = onPickFolder, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text(if (hasFolder) "CHANGE FIELD FOLDER" else "CHOOSE FIELD FOLDER", fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -186,7 +289,7 @@ private fun SpotCard(
     onClose: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().background(Color(0xFF1A1F26), RoundedCornerShape(12.dp)).padding(12.dp),
+        modifier = Modifier.fillMaxWidth().background(PANEL, RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         val wants = when (spot.needs) {
@@ -201,7 +304,7 @@ private fun SpotCard(
             "Photos so far: $photos" + (distanceM?.let { " · %.0f m from you".format(it) } ?: ""),
             color = Color(0xFF90A4AE), fontSize = 13.sp
         )
-        if (!canSave) Text("Choose the field folder (top right) before saving photos.", color = Color(0xFFFFA726), fontSize = 13.sp)
+        if (!canSave) Text("Choose the field folder (the round button, lower right) before saving photos.", color = Color(0xFFFFA726), fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Button(
                 onClick = onCamera, enabled = canSave,
@@ -228,13 +331,17 @@ private fun Legend() {
             Text(label, color = Color(0xFF90A4AE), fontSize = 11.sp)
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Dot(Color(0xFFFFD600), true, "photo")
-        Dot(Color(0xFF00E5FF), true, "ride again")
-        Dot(Color(0xFF78909C), true, "done")
-        Dot(Color(0xFFEF5350), false, "pothole")
-        Dot(Color(0xFF66BB6A), false, "bump")
-        Dot(Color(0xFFFFA726), false, "breaker")
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Dot(Color(0xFFFFD600), true, "photo")
+            Dot(Color(0xFF00E5FF), true, "ride again")
+            Dot(Color(0xFF78909C), true, "done")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Dot(Color(0xFFEF5350), false, "pothole")
+            Dot(Color(0xFF66BB6A), false, "bump")
+            Dot(Color(0xFFFFA726), false, "breaker")
+        }
     }
 }
 

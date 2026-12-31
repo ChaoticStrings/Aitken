@@ -30,6 +30,9 @@ sealed interface MapTap {
     data object Nothing : MapTap
 }
 
+/** Whether the base map could be drawn. OFFLINE: markers on a plain background, no roads. */
+enum class MapStatus { LOADING, ONLINE, OFFLINE }
+
 /**
  * Map rendering seam, one of the three things the architecture invariants allow behind an
  * interface (T2). The field map screen only knows this; [MapLibreSpotMapRenderer] is today's
@@ -37,5 +40,5 @@ sealed interface MapTap {
  */
 interface SpotMapRenderer {
     @Composable
-    fun Render(markers: MapMarkers, onTap: (MapTap) -> Unit, modifier: Modifier)
+    fun Render(markers: MapMarkers, onTap: (MapTap) -> Unit, onStatus: (MapStatus) -> Unit, modifier: Modifier)
 }

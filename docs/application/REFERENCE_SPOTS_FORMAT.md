@@ -2,7 +2,7 @@
 
 The field folder is `Field/` inside the existing Syncthing share (send-and-receive both ends;
 the PC path is in `CLAUDE.local.md`). On the phone the rider grants that `Field` subfolder in
-the app (map screen, top right). The PC writes the spot list into it; the phone
+the app (map screen: the round button at the lower right, then CHOOSE FIELD FOLDER). The PC writes the spot list into it; the phone
 writes photos back. Read by `ReferenceSpotsCsv` and written by `SpotPhotoFolder`
 (`app/src/main/java/com/aitken/field/`).
 

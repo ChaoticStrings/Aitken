@@ -70,10 +70,30 @@ warning for passes.
 - The banner replaces the status line, not the tag buttons, and is hidden during the first
   seconds of calibration.
 
+## First run on the phone (31 Dec 2026) and the redesign it led to
+- Installed over the existing app (`adb install -r`, backup first). The map screen showed a
+  beige box and nothing else. The data side was fine: the panel read 28 spots and "50 tags at
+  45 places from 35 rides", and the field folder grant pointed at the synced `Field` folder.
+- Cause: Android's per-app network policy had the app on `REJECT_ALL` (the phone's "network
+  access" switch for the app was off, as it is for 56 other apps on that phone). The phone
+  itself was online. MapLibre could not fetch the style, and because the marker layers were
+  only added once the style loaded, the markers never drew either. The beige was MapLibre's
+  default loading cover, which hides even its own logo.
+- Fixes: if the style fails to load, the renderer switches to a built-in background-only style
+  and draws the same markers (no roads, no spot labels, since labels need the glyph server),
+  and the screen says "Map offline" and where to allow network. The loading cover is now the
+  app's dark colour.
+- Redesign asked for by the owner: the map fills the screen under the system bars; the top
+  panel became a round bubble at the lower right (spots still wanted; orange "!" if the field
+  folder is missing or the spot file is unreadable), which opens the summary, the legend and
+  the folder choice; BACK is gone, Android's back closes the open card, then the bubble, then
+  the map (before, back closed the whole app); MapLibre's attribution is lifted above the
+  navigation bar; a GPS fix now re-sends only the rider dot instead of all ~200 markers.
+- Checked in CI only (compile and unit tests); the layout itself is judged on the phone.
+
 ## Not checked yet
-- Nothing here has run on the phone. The Compose screens, MapLibre, the camera hand-off and the
-  SAF writes compile in CI but were not exercised; there are no instrumented tests (they would
-  install on the owner's daily phone).
+- The Compose screens, the camera hand-off and the SAF writes have no instrumented tests
+  (they would install on the owner's daily phone); they are checked by using them.
 - Whether OpenFreeMap's dark style ships the `Noto Sans Regular` glyphs the spot labels ask
   for. If not, the rings still draw, only their id labels are missing.
 - Beep loudness through a helmet at speed.
@@ -89,5 +109,8 @@ warning for passes.
   next START.
 - A picked photo carries no GPS (Android strips it without `ACCESS_MEDIA_LOCATION`), which is
   why the spot centre is used.
+- A phone can block one app's network while everything else works. A blank map with good
+  signal means check the app's network permission in Android settings first; reinstalling or
+  clearing data doesn't help and loses the folder grants and sessions.
 - `INTERNET` is now in the manifest (MapLibre declared it anyway). Only the map screen fetches
   tiles; see `docs/development/DECISIONS.md`, "Field map".
