@@ -43,6 +43,16 @@ class AndroidSafStorageAdapter(
         context.contentResolver.openOutputStream(target.uri, "w")?.use { it.write(bytes) }
     }
 
+    override fun append(path: String, bytes: ByteArray) {
+        val parent = ensureDirectory(parentOf(path)) ?: return
+        val fileName = nameOf(path)
+        val target = parent.findFile(fileName)
+            ?: parent.createFile("application/octet-stream", fileName)
+            ?: return
+        // "wa" appends where the provider supports it (the local-storage provider does).
+        context.contentResolver.openOutputStream(target.uri, "wa")?.use { it.write(bytes) }
+    }
+
     override fun read(path: String): ByteArray? {
         val parent = resolveDirectory(parentOf(path)) ?: return null
         val file = parent.findFile(nameOf(path)) ?: return null
