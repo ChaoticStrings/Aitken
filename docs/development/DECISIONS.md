@@ -191,7 +191,8 @@ format.
 The USB phone is the owner's daily device. Recorded sessions sync automatically from the phone
 to a local folder on the owner's computer through Syncthing (path in `CLAUDE.local.md`, which is
 not committed). That folder is read-only input for analysis and replay: never move files
-out of it, edit them, or copy them into the repo.
+out of it, edit them, or copy them into the repo. The one exception is `Field/` (see "Field
+map"): the PC writes `Field/reference_spots.csv` there.
 
 ### Agents push branches; the owner merges · default
 Agents work on a branch and never push to `main`. Whether agents also open PRs is the owner's
@@ -211,11 +212,15 @@ request tells the tile server which area is on screen; no ride, tag or photo dat
 recording path and the ride warning stay offline. **Rejected:** offline-only tiles (a download
 step and storage cost before the screen is useful at all). Revisit if location privacy toward
 the tile server matters more than convenience.
-**Folder:** spot photos and the spot list live in a second SAF grant, the field folder, synced
-both ways. **Rejected:** reusing the backup folder. It is the ride archive the analysis reads
-as read-only input; photos (several MB each) and a spot list that is regenerated often would
-mix into it. (The session-naming work does put one small `places.csv` there; that is a fixed
-reference file, not a working folder.) Merging the two later is a change of one grant key.
+**Folder:** the field folder is `Field/` inside the existing Syncthing share (`Shared` in
+`CLAUDE.local.md`), which is already send-and-receive on both ends. The owner chose this on
+2026-12-31 over a second share: one share to manage, and the backup and places files sit
+beside it without clashing (`BackupAgent` writes `session_*/`, `places.csv` is read from the
+root). This narrows the "Shared is read-only" rule below: the PC may write
+`Field/reference_spots.csv` and nothing else; the phone writes `Field/photos/`. Each file has
+one writer, so Syncthing conflicts can't arise from normal use. In the app it is still its own
+SAF grant (the rider picks the `Field` subfolder), so the code would not change if it moved.
+**Rejected:** a separate two-way share (another folder to set up and keep paired for no gain).
 
 ### Pending owner answers
 - **Licence**: the repo has none, so nobody can legally contribute yet.
