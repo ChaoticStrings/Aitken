@@ -116,6 +116,17 @@ class SpotApproachTracker(
         return SpotUpdate(best, cue)
     }
 
+    /**
+     * Forget the direction of travel, keeping each spot's warned/arrived state and pass count.
+     * Called on PAUSE: after a stop the rider may have turned round, and a course computed from
+     * the pre-pause position would aim the "ahead" cone anywhere.
+     */
+    fun restartCourse() {
+        anchor = null
+        previous = null
+        courseDeg = null
+    }
+
     private fun speedOf(fix: GpsFix): Double {
         fix.speedMps?.let { return it.toDouble() }
         val p = previous ?: return 0.0

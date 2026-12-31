@@ -247,6 +247,8 @@ class AitkenRecordingService : Service() {
         AitkenUiState.patchActive.value = false
         // GPS is off, so a spot warning would freeze on its last distance.
         AitkenUiState.spotAlert.value = null
+        // And the rider may turn round while stopped: relearn the direction from fresh fixes.
+        spotTracker?.restartCourse()
         AitkenUiState.phaseLabel.value = "PAUSED"
         updateNotification("Aitken is paused")
     }
