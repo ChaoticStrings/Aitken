@@ -95,7 +95,8 @@ reasoning lives there. Quality is judged by reading samples, not by counting com
 - **Don't settle `peak_m` vs `rms_m`, or the M/D/V model, during cleanup.** Those are open
   research questions (ticket 26) and need a decision from the owner.
 - **The phone is the owner's daily device.** Recorded sessions sync from it to a local folder via
-  Syncthing (path in `CLAUDE.local.md`). Treat that folder as read-only. Never uninstall the app, clear its data or change `applicationId`
+  Syncthing (path in `CLAUDE.local.md`). Treat that folder as read-only, except `Field/reference_spots.csv`, which the PC writes for the
+  field map (`docs/development/DECISIONS.md`, "Field map"). Never uninstall the app, clear its data or change `applicationId`
   (`com.chaotic.aitken`): any of these loses the sessions and the SAF folder grant. A debug
   keystore from a different machine makes the install fail, and the obvious fix is an uninstall,
   so stop and ask instead. Pull a backup with `adb` before any install.
