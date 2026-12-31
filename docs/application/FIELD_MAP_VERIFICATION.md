@@ -83,6 +83,8 @@ warning for passes.
   progress elsewhere renames them at stop (`session_YYYYMMDD_HHMMSS_<Start>-to-<Stop>`). A
   photo taken mid-ride carries the name the folder had then, which is the stamp prefix of
   the final name, so join photos to rides by that prefix.
+- PAUSE clears the banner and makes the tracker forget its direction (`restartCourse`), so the
+  first fix after RESUME can't aim the warning cone from where the ride stopped (tested).
 - The service reads the spot file once per session; a file synced mid-ride is used from the
   next START.
 - A picked photo carries no GPS (Android strips it without `ACCESS_MEDIA_LOCATION`), which is

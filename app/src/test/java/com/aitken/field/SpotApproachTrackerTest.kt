@@ -121,4 +121,18 @@ class SpotApproachTrackerTest {
         val u = (0..4).map { k -> t.onFix(fix(k, 18.5 + step * k, speed = null)) }
         assertEquals(7.12, u[4].alert!!.etaS!!, 0.05)
     }
+
+    // PAUSE stops GPS; on RESUME the rider may have moved (pushed the scooter, turned round at a
+    // petrol pump). The first fix after resume must not take its direction from the pre-pause
+    // position: that bearing is meaningless and here would point straight at the spot.
+    @Test
+    fun `after a pause the direction is learnt afresh`() {
+        val t = SpotApproachTracker(listOf(spot(lat = 18.5005))) // 55.6 m north of the start
+        rideNorth(t, 2) // last fix at 10 m north: course north
+        t.restartCourse()
+        // Resumed 33.4 m north of the start, 22.2 m short of the spot: outside its 15 m radius.
+        // With the old anchor this fix would read "heading north, spot ahead" and show AHEAD.
+        val resumed = t.onFix(GpsFix(100 * s, 18.5003, 73.8, 10f, 3f))
+        assertNull(resumed.alert)
+    }
 }
