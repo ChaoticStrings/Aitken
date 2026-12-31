@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The camera app writes the reference-spot photo here; FieldPhotoIntake then copies it into
+     the field folder under its descriptive name and deletes this copy. -->
+<paths>
+    <cache-path name="field_camera" path="field_camera/" />
+</paths>

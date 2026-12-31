@@ -19,7 +19,7 @@ location/ GpsProvider ──┐          ▼
              recording/ AitkenRecordingService (foreground service; owns the pipeline)
              places/ PlacesCache, PlaceIndex, RideEndpoints → SessionNamer (folder name at stop)
              app/ MainActivity, AitkenSessionScreen (+ IdleControls, MdGraph, RecordingControls,
-                  PauseControls),
+                  PauseControls, SpotAlertBanner), FieldMapScreen (+ FieldPhotoIntake, map/ renderer),
                   SettingsScreen (+ SettingsDraft, BigSlider), Tunables (UI and settings)
 ```
 
@@ -30,6 +30,8 @@ location/ GpsProvider ──┐          ▼
 | `location`, `storage`, `sensor` | Seams over Android APIs, each with a fake under `src/test` | the `Android*` classes |
 | `places` | Offline place lookup and session folder naming | no, fully unit-tested |
 | `classifier`, `backup` | Classifier-config loading (loaded, not read yet: waits for auto-tagging) and backup | thin |
+| `field` | Reference spots, tags placed on the map, the ride warning, photo names (`docs/application/FIELD_MAP_VERIFICATION.md`) | no, fully unit-tested |
+| `map` | `SpotMapRenderer`, the map-rendering seam, and its MapLibre implementation | yes |
 | `app` | Activity, Compose screens, scales, settings | yes |
 
 ## Session files (written by `SessionRecorder`)

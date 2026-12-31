@@ -4,6 +4,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import com.aitken.field.SpotAlert
+import com.aitken.location.GpsFix
 import com.aitken.recording.LiveSample
 import com.aitken.segment.CalibrationResult
 import com.aitken.segment.ClosedSegment
@@ -64,6 +66,14 @@ object AitkenUiState {
      * accessor the tap-matching path already uses.
      */
     val openSegmentDurationMs = mutableStateOf<Long?>(null)
+    /** The session folder being recorded into, null while idle. Photo names carry it. */
+    val sessionName = mutableStateOf<String?>(null)
+    /** Latest GPS fix of the running session, for the map's rider dot and photo positions. */
+    val lastFix = mutableStateOf<GpsFix?>(null)
+    /** Reference spot coming up or under the wheel right now ([com.aitken.field.SpotApproachTracker]). */
+    val spotAlert = mutableStateOf<SpotAlert?>(null)
+    /** How many reference spots this ride is warning for, null if the field folder has no spot file. */
+    val spotsTracked = mutableStateOf<Int?>(null)
 
     /**
      * add() then removeAt(0) are two separate SnapshotStateList writes;
@@ -104,5 +114,9 @@ object AitkenUiState {
         patchActive.value = false
         patchCount.value = 0
         openSegmentDurationMs.value = null
+        sessionName.value = null
+        lastFix.value = null
+        spotAlert.value = null
+        spotsTracked.value = null
     }
 }

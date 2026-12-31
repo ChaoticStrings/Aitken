@@ -23,6 +23,15 @@ interface SafStorageAdapter {
     /** Write [bytes] to [path], creating any missing parent directories. */
     fun write(path: String, bytes: ByteArray)
 
+    /**
+     * Add [bytes] to the end of [path], creating it if missing. The default reads and rewrites
+     * the whole file, which is fine for the fakes; the Android adapter appends in place so a
+     * crash mid-write can't lose earlier rows (architecture invariant: crash-safe writes).
+     */
+    fun append(path: String, bytes: ByteArray) {
+        write(path, (read(path) ?: ByteArray(0)) + bytes)
+    }
+
     /** Read the bytes at [path], or null if it doesn't exist. */
     fun read(path: String): ByteArray?
 
