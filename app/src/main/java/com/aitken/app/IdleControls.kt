@@ -3,6 +3,7 @@ package com.aitken.app
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,7 +30,7 @@ import com.aitken.segment.CalibrationPreset
 
 /**
  * The idle half of the session screen: START SESSION, the calibration preset for the next
- * session ([PresetPicker]) and SETTINGS. START only asks the foreground service to start; the
+ * session ([PresetPicker]), MAP (the field map, [FieldMapScreen]) and SETTINGS. START only asks the foreground service to start; the
  * screen switches to recording when the service reports it through [AitkenUiState].
  */
 @Composable
@@ -39,7 +40,8 @@ internal fun IdleControls(
     selectedPresetId: String?,
     onSelectPreset: (String?) -> Unit,
     onStart: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenMap: () -> Unit
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -66,11 +68,19 @@ internal fun IdleControls(
         Spacer(modifier = Modifier.height(16.dp))
         PresetPicker(presets = presets, selectedId = selectedPresetId, onSelect = onSelectPreset)
         Spacer(modifier = Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = onOpenSettings,
-            modifier = Modifier.fillMaxWidth().height(72.dp)
-        ) {
-            Text("SETTINGS", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                onClick = onOpenMap,
+                modifier = Modifier.weight(1f).height(72.dp)
+            ) {
+                Text("MAP", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.weight(1f).height(72.dp)
+            ) {
+                Text("SETTINGS", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

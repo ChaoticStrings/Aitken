@@ -17,7 +17,8 @@ location/ GpsProvider ──┐          ▼
              recording/ SessionRecorder ──► storage/ SafStorageAdapter ──► backup/ BackupAgent
                         ▲
              recording/ AitkenRecordingService (foreground service; owns the pipeline)
-             app/ MainActivity, AitkenSessionScreen (+ IdleControls, MdGraph, RecordingControls),
+             app/ MainActivity, AitkenSessionScreen (+ IdleControls, MdGraph, RecordingControls,
+                  SpotAlertBanner), FieldMapScreen (+ FieldPhotoIntake, map/ renderer),
                   SettingsScreen (+ SettingsDraft, BigSlider), Tunables (UI and settings)
 ```
 
@@ -27,6 +28,8 @@ location/ GpsProvider ──┐          ▼
 | `recording` | Pipeline wiring, session files, foreground service | `RecordingPipeline`/`SessionRecorder` no; service yes |
 | `location`, `storage`, `sensor` | Seams over Android APIs, each with a fake under `src/test` | the `Android*` classes |
 | `classifier`, `backup` | Classifier-config loading (loaded, not read yet: waits for auto-tagging) and backup | thin |
+| `field` | Reference spots, tags placed on the map, the ride warning, photo names (`docs/application/FIELD_MAP_VERIFICATION.md`) | no, fully unit-tested |
+| `map` | `SpotMapRenderer`, the map-rendering seam, and its MapLibre implementation | yes |
 | `app` | Activity, Compose screens, scales, settings | yes |
 
 ## Session files (written by `SessionRecorder`)

@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Map tiles for the field map only (MapLibre also declares it). The recording path never
+         uses the network: docs/development/DECISIONS.md, "Field map". -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application>
         <activity
@@ -26,6 +29,17 @@
             android:name="com.aitken.recording.AitkenRecordingService"
             android:foregroundServiceType="location"
             android:exported="false" />
+
+        <!-- Hands the camera app a place to write a reference-spot photo (FieldPhotoIntake). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fieldphotos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/field_photo_paths" />
+        </provider>
     </application>
     
 </manifest> 

@@ -2,6 +2,7 @@ package com.aitken.app
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +39,10 @@ import com.aitken.storage.StorageGrantScreen
  * - **Recording**: the M/D graph ([MdGraph]) above the ride controls in `RecordingControls.kt`
  *   ([TagButtons]): three tag buttons, the live D reading, SETTINGS and STOP SESSION. While calibrating, [CalibratingBanner] replaces the status line and taps are
  *   discarded.
- * - The settings screen and the one-time backup-folder prompt replace it entirely while open.
+ * - The settings screen, the field map ([FieldMapScreen]) and the one-time backup-folder prompt
+ *   replace it entirely while open. The map opens from MAP (idle), the header's MAP (recording)
+ *   or a tap on the reference spot warning ([SpotAlertBanner]), which takes the place of the
+ *   status line while a spot is ahead: a spot to stop for matters more in that moment.
  *
  * Every touch target is sized for riding, not sitting at a desk (see `BigTagButton`).
  * Portrait lock and dark theme are set in the manifest and Activity, not here.
@@ -49,6 +53,8 @@ fun AitkenSessionScreen() {
     val isRecording by AitkenUiState.isRecording
     val phaseLabel by AitkenUiState.phaseLabel
     var showSettings by remember { mutableStateOf(false) }
+    var showMap by remember { mutableStateOf(false) }
+    var mapFocusSpotId by remember { mutableStateOf<String?>(null) }
     val storageGrant = remember { SharedPreferencesSafFolderGrant(context) }
     // Computed once per app process, not re-checked on every recomposition --
     // "one-time prompt on first launch if ungranted" (ticket 24), not a nag
@@ -59,6 +65,11 @@ fun AitkenSessionScreen() {
 
     if (showStorageGrant) {
         StorageGrantScreen(grant = storageGrant, onBack = { showStorageGrant = false })
+        return
+    }
+
+    if (showMap) {
+        FieldMapScreen(onBack = { showMap = false; mapFocusSpotId = null }, focusSpotId = mapFocusSpotId)
         return
     }
 
@@ -93,6 +104,15 @@ fun AitkenSessionScreen() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("AITKEN", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            if (isRecording) {
+                Text(
+                    "MAP",
+                    color = Color(0xFF4FC3F7),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { showMap = true }.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
             Text(
                 if (isRecording) "● $phaseLabel" else "○ IDLE",
                 color = when {
@@ -119,7 +139,8 @@ fun AitkenSessionScreen() {
                 onStart = {
                     context.startForegroundService(Intent(context, AitkenRecordingService::class.java))
                 },
-                onOpenSettings = { showSettings = true }
+                onOpenSettings = { showSettings = true },
+                onOpenMap = { showMap = true }
             )
         } else {
             MdGraph(modifier = Modifier.weight(0.42f).fillMaxWidth(), tunables = tunables)
@@ -133,11 +154,17 @@ fun AitkenSessionScreen() {
                 val lastTagResult by AitkenUiState.lastTagResult
                 val openSegmentDurationMs by AitkenUiState.openSegmentDurationMs
                 val longSegmentWarningMs = tunables.longSegmentWarningMs
+                val spotAlert by AitkenUiState.spotAlert
                 // Recommended pipeline fix #5 (the 4 Sep 2026 ride analysis):
                 // flag a stuck-open segment live, in place of the normal status
                 // line, rather than only discovering the 56s/104s/311s pattern
                 // later from the data.
-                if (openSegmentDurationMs != null && openSegmentDurationMs!! >= longSegmentWarningMs) {
+                if (spotAlert != null) {
+                    SpotAlertBanner(spotAlert!!) {
+                        mapFocusSpotId = spotAlert?.spot?.id
+                        showMap = true
+                    }
+                } else if (openSegmentDurationMs != null && openSegmentDurationMs!! >= longSegmentWarningMs) {
                     Text(
                         "⚠ Segment open ${openSegmentDurationMs!! / 1000}s — road may not be reading smooth again",
                         color = Color(0xFFFFA726),
