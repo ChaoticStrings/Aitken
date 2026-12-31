@@ -6,8 +6,22 @@ concepts don't belong here — only terms specific to this project.
 ## Language
 
 **Session**:
-One continuous recording run in Aitken, start to stop. Produces a session bundle —
-sensor, GPS, segments, and labels files sharing a timestamp.
+One continuous recording run in Aitken, start to stop, possibly with pauses. Produces a
+session bundle — sensor, GPS, segments, and labels files sharing a timestamp — in a folder
+named `session_<yyyyMMdd_HHmmss>`, with `_<Start>-to-<Stop>` appended when the owner's
+places file names both ends (see **Places file**).
+
+**Pause**:
+A deliberate break inside one session for a long stop (a petrol pump, meeting a friend):
+nothing is recorded until the rider resumes, and each pause is a row of `pauses.csv`. Not
+the calibrator's "paused" hint, which only means samples are being excluded while turning
+or changing speed.
+
+**Places file**:
+`places.csv` in the root of the backup folder (`name,lat,lon[,radius_m]`), built by
+`tools/places/build_places.py` from GeoNames plus the owner's own spots. The app names a
+session folder by the nearest listed place to the ride's first and last good GPS fix,
+offline. Private to the owner: never committed.
 
 **Segment**:
 A single, open-ended, hysteresis-detected disturbance interval in the vertical-

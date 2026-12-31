@@ -17,7 +17,9 @@ location/ GpsProvider ──┐          ▼
              recording/ SessionRecorder ──► storage/ SafStorageAdapter ──► backup/ BackupAgent
                         ▲
              recording/ AitkenRecordingService (foreground service; owns the pipeline)
-             app/ MainActivity, AitkenSessionScreen (+ IdleControls, MdGraph, RecordingControls),
+             places/ PlacesCache, PlaceIndex, RideEndpoints → SessionNamer (folder name at stop)
+             app/ MainActivity, AitkenSessionScreen (+ IdleControls, MdGraph, RecordingControls,
+                  PauseControls),
                   SettingsScreen (+ SettingsDraft, BigSlider), Tunables (UI and settings)
 ```
 
@@ -26,12 +28,15 @@ location/ GpsProvider ──┐          ▼
 | `dsp`, `segment`, `tagging` | Pure signal logic: the core of the project | no, fully unit-tested |
 | `recording` | Pipeline wiring, session files, foreground service | `RecordingPipeline`/`SessionRecorder` no; service yes |
 | `location`, `storage`, `sensor` | Seams over Android APIs, each with a fake under `src/test` | the `Android*` classes |
+| `places` | Offline place lookup and session folder naming | no, fully unit-tested |
 | `classifier`, `backup` | Classifier-config loading (loaded, not read yet: waits for auto-tagging) and backup | thin |
 | `app` | Activity, Compose screens, scales, settings | yes |
 
 ## Session files (written by `SessionRecorder`)
 
-`sensor.csv`, `gps.csv`, `segments.csv`, `labels.csv`, `patches.csv`, plus `config.json`. Every
+`sensor.csv`, `gps.csv`, `segments.csv`, `labels.csv`, `patches.csv`, `pauses.csv`, plus
+`config.json`. The folder is `session_<yyyyMMdd_HHmmss>`, renamed at stop to add
+`_<Start>-to-<Stop>` when the owner's `places.csv` names the ends (`places/`). Every
 CSV row starts with its own `schema_version`. **Bump that version whenever a file's columns
 change**, and teach the Prototype's recorder-format registry (`B. RECORDER-FORMAT REGISTRY` in
 `workbench.html`) to read the new version. Old sessions must keep loading.
@@ -56,4 +61,6 @@ change**, and teach the Prototype's recorder-format registry (`B. RECORDER-FORMA
 - `turning` stops a *new* segment from opening but never closes an open one.
 - Keep each screen file to one job. `AitkenSessionScreen.kt` was split in S3 (screen, idle
   controls, graph, ride controls); add a new part as its own file rather than growing one.
+- `RecordingPipeline` entry points are `@Synchronized`: samples, GPS fixes and taps arrive on
+  three different threads. Keep any new entry point synchronized too.
 - No instrumented tests exist. `connectedAndroidTest` would install on the real phone, so ask first.

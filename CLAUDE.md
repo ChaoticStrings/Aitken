@@ -23,6 +23,7 @@ The project has one maintainer. The docs call the owner "Vision". The repo is **
 | `Prototype/atlas-tests/` | Real-Chrome test suites for the above | live |
 | `Datasets/` | Python tools that turn contractor and road data into Atlas packs | live, see `Datasets/CLAUDE.md` |
 | `tools/replay/` | Independent Python re-implementation of the detector, for forensic replay | live |
+| `tools/places/` | Builds the owner's private `places.csv` that names session folders | live |
 | `fixtures/` | The one trimmed real ride that the test suites share | live, see `docs/data/fixtures.md` |
 | `docs/` | All documentation, one folder per topic: project, detector, application, workbench, data, development | start at `docs/README.md` |
 
@@ -42,6 +43,8 @@ cd Datasets && python3 -m unittest discover -s tests
 
 # Python detector replay vs the Kotlin golden file (from the repo root)
 python3 -m unittest discover -s tools/replay
+# places.csv builder (session folder names)
+python3 -m unittest discover -s tools/places
 ```
 
 CI (`.github/workflows/`) runs the same suites on PRs, for the paths they cover.
@@ -69,7 +72,9 @@ CI (`.github/workflows/`) runs the same suites on PRs, for the paths they cover.
   without the owner's yes. Keep a move and an edit in separate commits. Don't mass-reformat.
 - **Never commit ride data or generated packs.** Sessions are exact GPS traces, and packs name
   individuals. `.gitignore` covers them, so never `git add -f` past it. The only real ride in the
-  repo is the trimmed 90 s fixture in `fixtures/`.
+  repo is the trimmed 90 s fixture in `fixtures/`. The same goes for `places.csv` (it can name
+  the owner's home) and for session names with a place suffix: in anything committed, refer to
+  a session by its timestamp only.
 - **No keys or tokens in source.** Keys belong to the user and are entered at runtime.
 
 ## Comment standard
