@@ -43,6 +43,11 @@ __pycache__/
 /sessions/
 session_*.zip
 session_*/
+# The owner's places file names their home and haunts; GeoNames dumps are big downloads.
+places.csv
+my_places.csv
+/tools/places/*.zip
+/tools/places/*.txt
 # ...except the deliberately trimmed test fixtures
 !/fixtures/
 !/fixtures/**
