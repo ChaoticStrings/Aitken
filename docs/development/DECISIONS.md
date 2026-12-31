@@ -188,8 +188,10 @@ recording path and the ride warning stay offline. **Rejected:** offline-only til
 step and storage cost before the screen is useful at all). Revisit if location privacy toward
 the tile server matters more than convenience.
 **Folder:** spot photos and the spot list live in a second SAF grant, the field folder, synced
-both ways. **Rejected:** reusing the backup folder, which carries sessions one way from the
-phone and should never receive files from the PC.
+both ways. **Rejected:** reusing the backup folder. It is the ride archive the analysis reads
+as read-only input; photos (several MB each) and a spot list that is regenerated often would
+mix into it. (The session-naming work does put one small `places.csv` there; that is a fixed
+reference file, not a working folder.) Merging the two later is a change of one grant key.
 
 ### Pending owner answers
 - **Licence**: the repo has none, so nobody can legally contribute yet.
