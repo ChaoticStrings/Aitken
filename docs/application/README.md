@@ -15,5 +15,12 @@ One verification note per finished ticket: what was built, how it was checked, w
 | [`TICKET_07_08_VERIFICATION.md`](TICKET_07_08_VERIFICATION.md) | `ClassifierConfigLoader` and `BackupAgent` |
 | [`TICKET_10_VERIFICATION.md`](TICKET_10_VERIFICATION.md) | The continuous recording session and the foreground service |
 | [`TICKET_20_VERIFICATION.md`](TICKET_20_VERIFICATION.md) | `MainActivity` and the first screens: the app became something you can open |
+| [`FIELD_MAP_VERIFICATION.md`](FIELD_MAP_VERIFICATION.md) | The field map: reference spots, the ride warning ahead of a spot, spot photos |
+
+## Formats
+
+| Doc | What |
+|---|---|
+| [`REFERENCE_SPOTS_FORMAT.md`](REFERENCE_SPOTS_FORMAT.md) | The field folder: `reference_spots.csv` (PC → phone) and `photos/` (phone → PC) |
 
 The original tickets are in the `detector-v2-final` tag.

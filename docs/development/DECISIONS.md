@@ -173,5 +173,23 @@ out of it, edit them, or copy them into the repo.
 Agents work on a branch and never push to `main`. Whether agents also open PRs is the owner's
 call each time.
 
+### Field map: MapLibre + OpenFreeMap, a separate field folder · default
+Added 2026-12-31 for the reference-spot map ([verification](../application/FIELD_MAP_VERIFICATION.md)).
+**Map:** MapLibre Native, OpenGL build, drawing OpenFreeMap's dark vector style, behind the
+`SpotMapRenderer` seam. No key, no request limit, a disk cache for roads already seen, and a
+dark style for night riding. **Rejected:** Google Maps (its SDK takes the key from the manifest
+at build time, against "keys are entered at runtime"); osmdroid (archived, and raster OSM
+tiles come with a strict usage policy); MapLibre's default build (it marks Vulkan 1.0 as a
+required feature); drawing tiles by hand on a Canvas (gestures, caching and attribution would
+all be ours to maintain).
+**Network:** this adds the `INTERNET` permission. Only the map screen fetches tiles, and a tile
+request tells the tile server which area is on screen; no ride, tag or photo data is sent. The
+recording path and the ride warning stay offline. **Rejected:** offline-only tiles (a download
+step and storage cost before the screen is useful at all). Revisit if location privacy toward
+the tile server matters more than convenience.
+**Folder:** spot photos and the spot list live in a second SAF grant, the field folder, synced
+both ways. **Rejected:** reusing the backup folder, which carries sessions one way from the
+phone and should never receive files from the PC.
+
 ### Pending owner answers
 - **Licence**: the repo has none, so nobody can legally contribute yet.

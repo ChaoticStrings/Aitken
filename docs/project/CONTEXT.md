@@ -43,6 +43,21 @@ folder picker and persisted. Both `BackupAgent` and `ClassifierConfigLoader` are
 built on top of this one adapter rather than each independently wrapping SAF —
 one seam for the whole "external synced folder" concern, not two.
 
+**Reference spot**:
+A place the PC-side analysis (Devdrop `fingerprint/`) wants the rider to photograph, ride over
+again, or both, so the fingerprint can be scored against what the feature really is. Listed in
+`reference_spots.csv` ([format](../application/REFERENCE_SPOTS_FORMAT.md)) and shown on the
+field map as a ring. _Avoid_: marker, which is the map's drawing of a spot or a tagged place.
+
+**Field folder**:
+The second folder the rider grants in the app, synced both ways by Syncthing: the PC puts
+`reference_spots.csv` in, the phone puts spot photos in `photos/`. Separate from the backup
+folder, which carries sessions one way.
+
+**Pass**:
+One ride over a spot. Fingerprinting only learns from passes in the spot's main direction
+(within ±60° of `heading_deg`).
+
 ## Detector v2 (added in tickets 28-29)
 
 These supersede the "hysteresis-detected" wording of **Segment** above for sessions
