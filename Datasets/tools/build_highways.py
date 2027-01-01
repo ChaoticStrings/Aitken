@@ -100,6 +100,7 @@ for c in contracts:
     s = c["state_code"]; cl = {"id": c["record_id"], "contractor": c["contractor"].strip(), "title": c["title"], "chainages": c["chainages"], "status": c["lifecycle_status"], "start": c["start_date"],
         "completion": c["likely_completion_date"], "division": c["division"], "url": c["source_url"], "ref": c["reference_value"]}
     if c.get("cost"): cl["cost"] = c["cost"]          # World Bank records carry the award amount
+    if c.get("partners"): cl["partners"] = c["partners"]   # joint-venture partners, held one by one in make_packs.py
     refs = [r for r in c["highway_refs"] if byrs_la(r, s)]
     if not refs:
         elsewhere = [r for r in c["highway_refs"] if any(k[0] == r for k in byrs)]

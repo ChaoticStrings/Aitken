@@ -9,12 +9,13 @@
 Needs pdfplumber (only main() imports it; the parsing below is stdlib and unit-tested on fictional rows).
 What the real files look like, and why each rule exists, is in docs/data/REGISTER_RUN_2027-01-01.md.
 """
-import argparse, hashlib, json, pathlib, sys
+import argparse, hashlib, json, pathlib, re, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import contracts as ct
 
 REQUIRED = ("sr", "title", "contractor", "state")
+OUTSIDE = re.compile(r"\b(myanmar|nepal|bhutan|bangladesh|sri lanka)\b", re.I)
 
 
 def column_map(header):
@@ -52,21 +53,26 @@ def parse_tables(tables, meta):
     """tables: every table pdfplumber found, in page order (each a list of rows of cells, None for empty).
     meta: edition, status, url. -> (records, funnel). A row spanning two states becomes one record per state,
     because build_highways attaches a contract to one highway-in-a-state."""
-    funnel = dict.fromkeys(("header_rows", "rows", "skipped_non_numeric", "no_contractor", "no_state", "multi_state_rows",
+    funnel = dict.fromkeys(("header_rows", "rows", "skipped_non_numeric", "no_contractor", "no_state", "outside_india", "multi_state_rows",
                             "records", "with_chainage", "in_maharashtra"), 0)
     recs, cols = [], None
     for table in tables:
         for row in table:
             row = [x or "" for x in row]
             if is_header(row): cols = column_map(row); funnel["header_rows"] += 1; continue
-            if cols is None: raise ValueError("a data row came before any header row: not an NHAI status table")
+            if cols is None:
+                # every real page opens with a banner ("Under Implementation / Status as on 01-Oct-2025") above the header;
+                # a numbered row there means this is not the table we think it is
+                if ct.tidy(row[0]).isdigit(): raise ValueError("a data row came before any header row: not an NHAI status table")
+                funnel["skipped_non_numeric"] += 1; continue
             cell = lambda f: row[cols[f]] if f in cols and cols[f] < len(row) else ""
             sr = ct.tidy(cell("sr"))
-            if not sr.isdigit(): funnel["skipped_non_numeric"] += 1; continue       # totals, notes, spill-over lines
+            if not sr.isdigit(): funnel["skipped_non_numeric"] += 1; continue       # banners, totals, notes, spill-over lines
             funnel["rows"] += 1
             states = ct.state_codes(cell("state"))
             if not states: funnel["no_state"] += 1; continue
             title, contractor = ct.tidy(cell("title")), ct.tidy(cell("contractor"))
+            if OUTSIDE.search(title): funnel["outside_india"] += 1; continue    # NHAI builds abroad too; the State cell still names an Indian state
             if not contractor: funnel["no_contractor"] += 1
             if len(states) > 1: funnel["multi_state_rows"] += 1
             chain = ct.parse_chainages(title)

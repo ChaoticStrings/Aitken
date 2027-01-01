@@ -153,6 +153,12 @@ class HighwaySources(unittest.TestCase):
         self.assertTrue(a["note"].startswith("km 863.2; section not located"), a["note"])
         self.assertEqual(road(self.nhai, "nh:NH-998:MH")["match"], "unlocated")
 
+    def test_jv_partner_who_is_a_person_is_held_alone(self):
+        # a joint string "FIRM + PERSON" contains a firm word; the person must still be held, partner by partner
+        a = road(self.wb, "nh:NH-996:RJ")["awards"][0]
+        self.assertEqual(a["contractor"], "FICTIONAL ALPHA LIMITED + 1 partner held (JV)")
+        self.assertNotIn("RAMESH Q TEST", (self.out / "datasource_nh_worldbank.json").read_text(encoding="utf-8"))
+
     def test_award_amount_travels(self):
         self.assertEqual(road(self.wb, "nh:NH-997:HP")["awards"][0]["cost"], "USD 28,781,257")
 

@@ -46,6 +46,56 @@
      ]
     ]
    }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "nh",
+    "id": "nh:NH-996:RJ",
+    "name": "NH-996",
+    "state": "RJ",
+    "contracts": [
+     {
+      "id": "wb:JV-9:RJ",
+      "contractor": "FICTIONAL ALPHA LIMITED + RAMESH Q TEST",
+      "partners": [
+       "FICTIONAL ALPHA LIMITED",
+       "RAMESH Q TEST"
+      ],
+      "title": "Upgradation of Ccc-Ddd Section (Km 0.000 to Km 30.000) of NH-996",
+      "chainages": [
+       {
+        "start_km": 0.0,
+        "end_km": 30.0
+       }
+      ],
+      "status": "Contract signed",
+      "start": "2021-06-18",
+      "completion": null,
+      "division": "India Fictional Highways Project",
+      "url": "https://example.invalid/worldbank",
+      "ref": "JV-9",
+      "highway": "NH-996",
+      "cost": "USD 1,000",
+      "locate": "places_not_in_gazetteer"
+     }
+    ]
+   },
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       74.6,
+       26.0
+      ],
+      [
+       74.7,
+       26.1
+      ]
+     ]
+    ]
+   }
   }
  ]
 }

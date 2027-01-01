@@ -29,12 +29,14 @@ def state_codes(cell):
     whole state name: the Jan-2025 PDF cuts cells at the edge ("ujarat, Maharashtr"), and guessing from a fragment
     would put a contract in the wrong state without anyone noticing."""
     out = []
-    for part in re.split(r"[,\n/]", cell or ""):
-        p = _norm(part)
-        if not p: continue
-        code = STATES.get(p)
-        if code is None: return []          # one unreadable part makes the whole cell unreadable
-        if code not in out: out.append(code)
+    for part in re.split(r"[,/]", cell or ""):
+        if not part.strip(): continue
+        # "Himachal\nPradesh" is one name wrapped by the PDF; "Gujarat\nMaharashtra" is two. Try the whole part first.
+        whole = STATES.get(_norm(part))
+        codes = [whole] if whole else [STATES.get(_norm(line)) for line in part.split("\n") if line.strip()]
+        if not codes or None in codes: return []     # one unreadable part makes the whole cell unreadable
+        for code in codes:
+            if code not in out: out.append(code)
     return out
 
 
@@ -64,7 +66,7 @@ def highway_refs(column, title):
     return out
 
 
-_NUM = r"(\d+(?:[.+/]\d+)?)(?![\dA-Za-z])"
+_NUM = r"(-?\d+(?:[.+/]\d+)?)(?![\dA-Za-z])"          # an expressway can start before its zero: "Km -0.600"
 _KEY = r"\b(?:km|ch)\b\.?\s*"
 _RANGE = re.compile(_KEY + _NUM + r"\s*(?:to|-|–)\s*(?:" + _KEY + r")?" + _NUM, re.I)
 _POINT = re.compile(_KEY + _NUM, re.I)
@@ -72,7 +74,7 @@ _POINT = re.compile(_KEY + _NUM, re.I)
 
 def _km(s):
     """'865+350' and '20/400' are km+metres (865.35, 20.4); '50.700' is already km. '12+68' is 12 km 68 m."""
-    m = re.fullmatch(r"(\d+)[+/](\d+)", s)
+    m = re.fullmatch(r"(\d+)[+/](\d+)", s)      # km+metres is never negative in these sources
     return round(int(m.group(1)) + int(m.group(2)) / 1000, 3) if m else round(float(s), 3)
 
 

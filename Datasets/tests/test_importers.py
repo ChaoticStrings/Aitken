@@ -49,6 +49,10 @@ class Chainage(unittest.TestCase):
         # "Aaa (Design Km 32.910) to Bbb (Design Km 89.090)": the two ends sit in separate brackets
         self.assertEqual(spans("from Aaa (Border) (Design Km 32.910) to Bbb (Design Km 89.090) section"), [(32.91, 89.09)])
 
+    def test_negative_start_km(self):
+        # a real expressway starts before its zero point: "Km -0.600 to Km 5.300" is 5.9 km, not a point at 5.3
+        self.assertEqual(spans("Fictional Expressway Km -0.600 to Km 5.300"), [(-0.6, 5.3)])
+
     def test_reversed_range_is_ordered(self):
         self.assertEqual(spans("Km 77.000 to Km 50.700"), [(50.7, 77.0)])
 
@@ -80,6 +84,13 @@ class States(unittest.TestCase):
         self.assertEqual(ct.state_codes("Jammu & Kashmir"), ["JK"])
         self.assertEqual(ct.state_codes("Telangana"), ["TS"])
         self.assertEqual(ct.state_codes("Orissa"), ["OD"])
+
+    def test_names_wrapped_inside_a_cell(self):
+        # the PDF wraps long names: "Himachal\nPradesh" and "Jammu and\nKashmir" are one state each
+        self.assertEqual(ct.state_codes("Himachal\nPradesh"), ["HP"])
+        self.assertEqual(ct.state_codes("Jammu and\nKashmir"), ["JK"])
+        self.assertEqual(ct.state_codes("Punjab, Himachal\nPradesh"), ["PB", "HP"])
+        self.assertEqual(ct.state_codes("Gujarat\nMaharashtra"), ["GJ", "MH"])        # two names, one per line
 
     def test_cut_off_cells_do_not_guess(self):
         # Jan-2025 PDF cells lose letters at the edge: "ujarat, Maharashtr". Only a whole name counts.
@@ -140,8 +151,8 @@ class NhaiRows(unittest.TestCase):
         self.assertEqual(self.recs[1]["highway_refs"], ["NH-48"])           # column says 48
 
     def test_funnel(self):
-        self.assertEqual(self.funnel, {"header_rows": 2, "rows": 3, "skipped_non_numeric": 1, "no_contractor": 1,
-                                       "no_state": 0, "multi_state_rows": 1, "records": 4, "with_chainage": 3, "in_maharashtra": 3})
+        self.assertEqual(self.funnel, {"header_rows": 2, "rows": 3, "skipped_non_numeric": 1, "no_contractor": 1, "no_state": 0,
+                                       "outside_india": 0, "multi_state_rows": 1, "records": 4, "with_chainage": 3, "in_maharashtra": 3})
 
     def test_jan_2025_layout(self):
         recs, f = nhai.parse_tables([[JAN_HEADER, ["7", "Aaa - Bbb (Km 5.000 to Km 9.000)", "65", "4", "HAM", "01/02/2023",
@@ -152,6 +163,18 @@ class NhaiRows(unittest.TestCase):
                                                    "Fictional Infra\nLimited", "Karnataka"]]], META)
         self.assertEqual((recs[0]["contractor"], recs[0]["mode"], recs[0]["start_date"], recs[0]["award_date"]),
                          ("Fictional Infra Limited", "HAM", "2023-02-01", None))
+
+    def test_title_rows_above_the_header_are_skipped(self):
+        # every real page starts with a banner row ("Under Implementation / Status as on 01-Oct-2025") above the header
+        recs, f = nhai.parse_tables([[["Under Implementation", None, None, "Status as on 01-Oct-2025"], OCT_HEADER,
+                                      ["9", "Aaa - Bbb", "48", "2", "", "", "", "Fictional Infra Ltd", "Maharashtra"]]], META)
+        self.assertEqual(([r["record_id"] for r in recs], f["skipped_non_numeric"]), (["nhai:2025-10:9"], 1))
+
+    def test_projects_outside_india_are_left_out(self):
+        # one real row is a project in Myanmar whose State cell names an Indian state
+        recs, f = nhai.parse_tables([[OCT_HEADER, ["65", "Aaa - Bbb road, Milepost 40/0 to 115/5 in Myanmar", "", "75", "", "", "",
+                                                   "Fictional Infra Ltd", "Assam"]]], META)
+        self.assertEqual((recs, f["outside_india"]), ([], 1))
 
     def test_header_required(self):
         with self.assertRaises(ValueError):
@@ -194,6 +217,21 @@ class WorldBank(unittest.TestCase):
         recs, f = wb.parse_rows(rows, WB_META)
         self.assertEqual([r["record_id"] for r in recs], ["wb:D:BR"])
         self.assertEqual((f["rows"], f["not_road"], f["not_works"], f["no_state"], f["records"], f["with_highway_ref"]), (4, 1, 1, 1, 1, 0))
+
+    def test_joint_venture_partners_are_one_contract(self):
+        # the Bank lists each JV partner as its own row under one contract number: one contract, partners joined
+        d = "Upgradation of Aaa-Bbb Section (Km 0.000 to Km 30.000) of NH-996 in the State of Rajasthan"
+        rows = [wb_row(contract_description=d, wb_contract_number="JV-1", supplier="FICTIONAL ALPHA LIMITED", supplier_contract_amount_usd="1000"),
+                wb_row(contract_description=d, wb_contract_number="JV-1", supplier="FICTIONAL BETA CONSTRUCTIONS", supplier_contract_amount_usd="1000"),
+                wb_row(contract_description=d, wb_contract_number="JV-2", supplier="FICTIONAL ALPHA LIMITED", supplier_contract_amount_usd="600"),
+                wb_row(contract_description=d, wb_contract_number="JV-2", supplier="FICTIONAL BETA CONSTRUCTIONS", supplier_contract_amount_usd="400")]
+        recs, f = wb.parse_rows(rows, WB_META)
+        self.assertEqual([r["record_id"] for r in recs], ["wb:JV-1:RJ", "wb:JV-2:RJ"])
+        self.assertEqual(recs[0]["contractor"], "FICTIONAL ALPHA LIMITED + FICTIONAL BETA CONSTRUCTIONS")
+        self.assertEqual(recs[0]["partners"], ["FICTIONAL ALPHA LIMITED", "FICTIONAL BETA CONSTRUCTIONS"])   # make_packs holds individuals per partner
+        self.assertEqual(recs[0]["cost"], "USD 1,000")                                       # the same amount on each row: shown once
+        self.assertEqual(recs[1]["cost"], "USD 600 + USD 400 (per partner, as published)")    # different amounts: not summed, not guessed
+        self.assertEqual((f["rows"], f["partner_rows_merged"], f["records"]), (4, 2, 2))
 
     def test_road_word_is_whole_word(self):
         # "broadband" contains "road"; "Transportation" sector alone is not a road

@@ -205,9 +205,15 @@ def chain_text(ch):
 
 
 def nh_award(c, names, keep, note):
-    name, kind, is_held = names.resolve(c["contractor"])
-    if is_held: return None
-    return award(name, c["contractor"], kind, keep, ref=c.get("ref"), work=c.get("title"), year=c.get("start"), cost=c.get("cost"),
+    if c.get("partners"):
+        # "FIRM + PERSON" contains a firm word, so resolving the joined string would show the person: resolve each partner
+        res = [names.resolve(x) for x in c["partners"]]; shown = [r[0] for r in res if r[0] and not r[2]]; held = sum(r[2] for r in res)
+        if not shown: return None
+        name, kind, raw = " + ".join(shown) + (f" + {held} partner{'s' if held > 1 else ''} held" if held else "") + " (JV)", "firm", ""
+    else:
+        name, kind, is_held = names.resolve(c["contractor"]); raw = c["contractor"]
+        if is_held: return None
+    return award(name, raw, kind, keep, ref=c.get("ref"), work=c.get("title"), year=c.get("start"), cost=c.get("cost"),
                  status=c.get("status"), office=c.get("division"), note=note)
 
 
@@ -281,7 +287,9 @@ def main(argv=None):
     raw = []
     for f in feats.get("blr", []): raw += [x["contractor"] for x in f["properties"]["awards"]]
     for k in HIGHWAY_KEYS:
-        for f in feats.get(k, []): raw += [c["contractor"] for c in f["properties"]["contracts"] if f["properties"]["kind"] == "nh"]
+        for f in feats.get(k, []):
+            if f["properties"]["kind"] == "nh":
+                for c in f["properties"]["contracts"]: raw += c.get("partners") or [c["contractor"]]
     names = Names(raw, a.keep_individuals)
     manifest = {"keep_individuals": a.keep_individuals, "data_dir": str(data), "packs": {}}
 
