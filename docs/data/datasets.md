@@ -17,8 +17,11 @@ onto Atlas. Three exist today:
 | `datasource_blr_awards.json` | Bengaluru road-work awards, matched to OSM roads by name | 308 | 193 | 569 | 247 |
 | `datasource_nh_morth.json` | National highways with MoRTH contractor records | 451 (403 whole highways, 48 located sections) | 42 | 917 | 600 |
 | `datasource_pune_osm_roads.json` | Pune's named roads, no contractor data: a baseline | 3,217 | 0 | 0 | 0 |
+| `datasource_nh_nhai.json` | National highways with NHAI contractor records (status 01-Oct-2025) | 295 (270 whole highways, 25 located sections) | 23 | 811 | 444 |
+| `datasource_nh_worldbank.json` | National highways with World Bank-funded works contracts | 15 (11 whole highways, 4 located sections) | 4 | 20 | 14 |
 
-Numbers are for a default run on the feasibility data, re-checked on 2026-12-30; `MANIFEST.json`
+The first three are from a default run on the feasibility data, re-checked on 2026-12-30; the NHAI and World Bank
+packs are from the register run of 2027-01-01 ([run note](REGISTER_RUN_2027-01-01.md)), built on the owner's PC; `MANIFEST.json`
 next to the packs lists the same. Where the data comes from, and what else could be added, is
 in [`SOURCE_REGISTER.md`](SOURCE_REGISTER.md). How the data was first found and checked, with
 its funnel numbers, is in [`DATA_LEDGER.md`](DATA_LEDGER.md).
@@ -82,6 +85,23 @@ python3 make_packs.py                      # reads Datasets/work/data, writes Da
 
 `DATASETS_WORK=/some/dir` moves `work/` elsewhere.
 
+### The highway packs from the owner's data folder (MoRTH, NHAI, World Bank)
+
+The register run of 2027-01-01 keeps everything in a data folder outside the repository (on the
+owner's PC, `~/Documents/Aitken-data`): `raw/` for downloads, with the upstream clones in
+`raw/upstream/`, `work/` for intermediates, `packs/` for output, and `receipts/` for what was
+fetched, when, and its sha256. Needs `pip install -r Datasets/requirements.txt`.
+
+```bash
+Datasets/tools/run_highway_packs.sh ~/Documents/Aitken-data     # PY=/path/to/venv/python to pick the interpreter
+```
+
+It clears the old intermediates, stops at the first error (a crashed importer once left a stale
+contracts file that later steps quietly used), refuses a work folder inside the repository, and
+calls `make_packs.py` once, so `MANIFEST.json` lists all three packs. A newer NHAI edition: set
+`NHAI_PDF`, `NHAI_EDITION` and `NHAI_STATUS`, and update the `nhai` entry in `make_packs.py`'s
+`SOURCES`.
+
 ## How the pipeline fits together
 
 ```
@@ -95,7 +115,11 @@ upstream repos (outside this repo) ──► tools/*.py ──► work/ (ignored
 | `build_data.py` | Decodes pothole-reporter's OSM street tiles: Pune's named roads (`pune.geojson`) and every Bengaluru road (`blr_roads_all.geojson`) for matching |
 | `compile_contracts.py` | Bengaluru awards (Vonter) and MoRTH records into one contracts file |
 | `match_blr.py` | Bengaluru awards to OSM roads: the road's name must be unique in the area and appear in the tender title (`blr.geojson`) |
-| `build_highways.py` | National-highway lines per state, and the 48 sections located by a falsifiable check: both end places within 3 km of the highway and as far apart as the chainage allows |
+| `build_highways.py` | National-highway lines per state, and the 48 sections located by a falsifiable check: both end places within 3 km of the highway and as far apart as the chainage allows. `--contracts FILE --tag NAME` runs it on another source's records |
+| `contracts.py` | Shared parsing for importers: chainage (km+metres, points, negative km, lengths left out), NH refs, state cells, dates. Stdlib |
+| `nhai_pdf.py` | NHAI project-status PDF to contract records (pdfplumber; the parsing itself is stdlib) |
+| `worldbank_awards.py` | World Bank DS01137 CSV to contract records: road works only, JV partners merged. Stdlib |
+| `run_highway_packs.sh` | The whole highway chain, from the data folder, in one go |
 | `overpass_pune.py` | Real OSM way ids for Pune (optional; calls the Overpass API) |
 | `make_packs.py` | Everything above into Atlas packs and `MANIFEST.json`. Standard library only: keep it that way |
 
@@ -147,7 +171,7 @@ Version 1 as Atlas has always read it, plus optional fields that older builds ig
 ## Tests
 
 ```bash
-cd Datasets && python3 -m unittest discover -s tests -v   # converter: names, hold policy, match values, determinism (22 tests)
+cd Datasets && python3 -m unittest discover -s tests -v   # converter and importers: names, hold policy, match values, chainage, states (60 tests)
 cd Prototype/atlas-tests && npm test -- 08                # Atlas: runs the converter on the fixtures and imports the packs
 ```
 
@@ -161,8 +185,11 @@ A change to the pack format needs both.
   work text is on the card, so it shows.
 - The Pune baseline paints 3,217 roads purple. Untick that source when it is in the way.
 - 403 highway lines show a whole highway for a contract covering tens of kilometres. That is
-  the honest reading of the data; locating them needs kilometre markers (register ranks 21
-  and 22).
+  the honest reading of the data; locating them needs kilometre markers. Toll plazas (rank 21)
+  were tried on 2027-01-01 and placed 3 of 1,122; OSM kilometre stones (rank 22) are unchecked.
+- Point jobs (an underpass at one km) can never pass the place-name check, which compares a
+  straight line with a chainage length. That is why none of NHAI's 14 NH-48 jobs near Pune is
+  placed.
 - `FIRM_WORDS` misses firms with unusual wording and holds them; extend it when you see one.
 
 ## History: where the retired feasibility map's features went

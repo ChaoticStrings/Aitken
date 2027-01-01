@@ -133,6 +133,36 @@ class KeepIndividuals(unittest.TestCase):
         self.assertEqual(len(road(nh, "nh:NH-999:MH")["awards"]), 3)
 
 
+class HighwaySources(unittest.TestCase):
+    """NHAI and World Bank packs reuse the MoRTH builder (their records come through build_highways.py the same way)."""
+    @classmethod
+    def setUpClass(cls):
+        cls.out = pathlib.Path(tempfile.mkdtemp())
+        mp.main(["--data", str(FIX), "--out", str(cls.out), "--only", "nhai,wb", "--quiet"])
+        load = lambda f: json.loads((cls.out / f).read_text(encoding="utf-8"))
+        cls.nhai, cls.wb = load("datasource_nh_nhai.json"), load("datasource_nh_worldbank.json")
+
+    def test_files_and_provenance(self):
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["MANIFEST.json", "datasource_nh_nhai.json", "datasource_nh_worldbank.json"])
+        self.assertEqual(self.nhai["source"]["url"], "https://example.invalid/nhai.pdf")       # from the data, like MoRTH
+        self.assertIn("CC BY 4.0", self.wb["source"]["license"])
+        self.assertIn("not confirmed", self.nhai["source"]["license"])                          # NHAI's terms page was not readable
+
+    def test_point_chainage_reads_as_one_km(self):
+        a = road(self.nhai, "nh:NH-998:MH")["awards"][0]
+        self.assertTrue(a["note"].startswith("km 863.2; section not located"), a["note"])
+        self.assertEqual(road(self.nhai, "nh:NH-998:MH")["match"], "unlocated")
+
+    def test_jv_partner_who_is_a_person_is_held_alone(self):
+        # a joint string "FIRM + PERSON" contains a firm word; the person must still be held, partner by partner
+        a = road(self.wb, "nh:NH-996:RJ")["awards"][0]
+        self.assertEqual(a["contractor"], "FICTIONAL ALPHA LIMITED + 1 partner held (JV)")
+        self.assertNotIn("RAMESH Q TEST", (self.out / "datasource_nh_worldbank.json").read_text(encoding="utf-8"))
+
+    def test_award_amount_travels(self):
+        self.assertEqual(road(self.wb, "nh:NH-997:HP")["awards"][0]["cost"], "USD 28,781,257")
+
+
 class Cli(unittest.TestCase):
     def test_missing_input_is_a_clear_error(self):
         with self.assertRaises(SystemExit) as e: mp.main(["--data", str(HERE), "--out", tempfile.mkdtemp()])

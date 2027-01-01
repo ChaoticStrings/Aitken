@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """National-highway layer. Joins MoRTH contractor records to OSM highway geometry (pothole-reporter tiles, ODbL).
-Usage: python3 scripts/build_highways.py /path/to/pothole-reporter /path/to/india-states.geojson   (pip: numpy shapely)
+Usage: python3 Datasets/tools/build_highways.py /path/to/pothole-reporter /path/to/india-states.geojson   (pip: numpy shapely)
+       ... [--contracts nhai_contracts.json --tag nhai]   other sources' records (nhai_pdf.py, worldbank_awards.py), same geometry
+The default input is pothole-reporter's MoRTH snapshot and the default output work/data/nh.geojson; --tag names the output.
 Locating a section is a falsifiable check, not a guess: both endpoint places must exist in the OSM gazetteer, sit within 3 km of the
 highway, and be as far apart (straight line) as the contract's chainage length allows. Anything else stays 'unlocated'."""
-import json, os, re, sys, glob, math, collections, pathlib
+import argparse, json, os, re, sys, glob, math, collections, pathlib
 import numpy as np, shapely
 from shapely.geometry import shape, MultiLineString
 from shapely.strtree import STRtree
 from shapely.ops import linemerge
-REPO, STATES = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+ap = argparse.ArgumentParser(); ap.add_argument("repo"); ap.add_argument("states")
+ap.add_argument("--contracts", help="a contracts JSON from nhai_pdf.py or worldbank_awards.py (default: the MoRTH snapshot in the repo)")
+ap.add_argument("--tag", default="nh", help="output name: work/data/<tag>.geojson and meta.json key (default nh)")
+ARGS = ap.parse_args()
+REPO, STATES, TAG = pathlib.Path(ARGS.repo), pathlib.Path(ARGS.states), ARGS.tag
 ROOT = pathlib.Path(__file__).resolve().parent.parent            # Datasets/
 WORK = pathlib.Path(os.environ.get("DATASETS_WORK") or ROOT / "work")   # git-ignored scratch: work/compiled, work/data
 (WORK / "data").mkdir(parents=True, exist_ok=True); (WORK / "compiled").mkdir(parents=True, exist_ok=True)
@@ -83,7 +89,7 @@ def km(a, b): return math.hypot((a[0] - b[0]) * KX * math.cos(math.radians((a[1]
 def vertarr(wl): return np.array([p for w in wl for p in w])
 def near(V, p): d = np.hypot((V[:, 0] - p[0]) * KX * math.cos(math.radians(p[1])), (V[:, 1] - p[1]) * KY); return float(d.min())
 
-contracts = [c for c in json.load(open(REPO / "data/tenders-national-highways.json"))["contracts"] if c["contractor"]]
+contracts = [c for c in json.load(open(ARGS.contracts or REPO / "data/tenders-national-highways.json", encoding="utf-8"))["contracts"] if c["contractor"]]
 funnel = collections.Counter(); out = []; segs = []; groups = collections.defaultdict(list); cache = {}; nd = {}
 def fin(cl, why): cl["locate"] = why; funnel[why] += 1; out.append(cl)
 def nearest(key, V, p):
@@ -93,6 +99,8 @@ def nearest(key, V, p):
 for c in contracts:
     s = c["state_code"]; cl = {"id": c["record_id"], "contractor": c["contractor"].strip(), "title": c["title"], "chainages": c["chainages"], "status": c["lifecycle_status"], "start": c["start_date"],
         "completion": c["likely_completion_date"], "division": c["division"], "url": c["source_url"], "ref": c["reference_value"]}
+    if c.get("cost"): cl["cost"] = c["cost"]          # World Bank records carry the award amount
+    if c.get("partners"): cl["partners"] = c["partners"]   # joint-venture partners, held one by one in make_packs.py
     refs = [r for r in c["highway_refs"] if byrs_la(r, s)]
     if not refs:
         elsewhere = [r for r in c["highway_refs"] if any(k[0] == r for k in byrs)]
@@ -137,10 +145,11 @@ for (r, s), cl in groups.items():
     feat.append({"type": "Feature", "properties": {"kind": "nh", "id": f"nh:{r}:{s}", "name": r, "state": s, "contracts": cl}, "geometry": geom(byrs_la(r, s), 0.0006)})
 for r, s, cl, sel in segs:
     feat.append({"type": "Feature", "properties": {"kind": "nh-seg", "id": f"nhseg:{cl['id']}", "name": r, "state": s, "contracts": [cl]}, "geometry": geom(sel, 0.0003)})
-(WORK / "data/nh.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feat}, ensure_ascii=False, separators=(",", ":")))
-with open(WORK / "compiled/nh_contracts_located.jsonl", "w") as f:
+(WORK / f"data/{TAG}.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feat}, ensure_ascii=False, separators=(",", ":")))
+with open(WORK / f"compiled/{TAG}_contracts_located.jsonl", "w") as f:
     for cl in out: f.write(json.dumps(cl, ensure_ascii=False) + "\n")
 by_state = collections.Counter(c["state_code"] for c in contracts); loc_state = collections.Counter(s for _, s, _, _ in segs)
-m = json.load(open(WORK / "data/meta.json")); m["nh"] = {"named": len(contracts), "funnel": dict(funnel), "states": {k: [v, loc_state.get(k, 0)] for k, v in sorted(by_state.items())}}
+mp = WORK / "data/meta.json"; m = json.load(open(mp)) if mp.exists() else {}
+m[TAG] = {"named": len(contracts), "funnel": dict(funnel), "states": {k: [v, loc_state.get(k, 0)] for k, v in sorted(by_state.items())}}
 (WORK / "data/meta.json").write_text(json.dumps(m))
 print(json.dumps({"named_contracts": len(contracts), "funnel": dict(funnel), "highway_state_groups": len(groups), "located_segments": len(segs)}, indent=1))

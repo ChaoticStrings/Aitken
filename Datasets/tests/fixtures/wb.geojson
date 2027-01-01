@@ -1,0 +1,101 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "nh",
+    "id": "nh:NH-997:HP",
+    "name": "NH-997",
+    "state": "HP",
+    "contracts": [
+     {
+      "id": "wb:IN-FIC-1-CW-RFB:HP",
+      "contractor": "FICTIONAL CONSTRUCTION LIMITED",
+      "title": "Upgradation of Aaa-Bbb Section (Km 141.000 to Km 181.000) of NH-997",
+      "chainages": [
+       {
+        "start_km": 141.0,
+        "end_km": 181.0
+       }
+      ],
+      "status": "Contract signed",
+      "start": "2022-03-04",
+      "completion": null,
+      "division": "India Fictional Highways Project",
+      "url": "https://example.invalid/worldbank",
+      "ref": "IN-FIC-1-CW-RFB",
+      "highway": "NH-997",
+      "cost": "USD 28,781,257",
+      "locate": "places_not_in_gazetteer"
+     }
+    ]
+   },
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       77.0,
+       31.6
+      ],
+      [
+       77.1,
+       31.7
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "nh",
+    "id": "nh:NH-996:RJ",
+    "name": "NH-996",
+    "state": "RJ",
+    "contracts": [
+     {
+      "id": "wb:JV-9:RJ",
+      "contractor": "FICTIONAL ALPHA LIMITED + RAMESH Q TEST",
+      "partners": [
+       "FICTIONAL ALPHA LIMITED",
+       "RAMESH Q TEST"
+      ],
+      "title": "Upgradation of Ccc-Ddd Section (Km 0.000 to Km 30.000) of NH-996",
+      "chainages": [
+       {
+        "start_km": 0.0,
+        "end_km": 30.0
+       }
+      ],
+      "status": "Contract signed",
+      "start": "2021-06-18",
+      "completion": null,
+      "division": "India Fictional Highways Project",
+      "url": "https://example.invalid/worldbank",
+      "ref": "JV-9",
+      "highway": "NH-996",
+      "cost": "USD 1,000",
+      "locate": "places_not_in_gazetteer"
+     }
+    ]
+   },
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       74.6,
+       26.0
+      ],
+      [
+       74.7,
+       26.1
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
