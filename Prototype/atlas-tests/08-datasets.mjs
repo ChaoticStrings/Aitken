@@ -40,7 +40,7 @@ c('BLR: 3 roads, 2 with a contractor (the all-individuals road is held)',B.nRoad
 log('\n# what is drawn: blue / purple split');
 const db=await drawn('Bengaluru'), dn=await drawn('National highways'), dp=await drawn('Pune named');
 c('BLR: two named roads blue, the held road purple',db['Test Indiranagar Road'].blue&&db['Test Jayanagar Road'].blue&&db['Test Hebbal Road'].purple,db);
-c('NH: located section blue; whole-highway lines purple and solid (not dashed)',Object.entries(dn).filter(([k,v])=>v.blue).map(([k])=>k).join()==='NH-999 · MH · located section'&&dn['NH-999 · MH'].purple&&!dn['NH-999 · MH'].dash&&dn['NH-998 · KA'].purple,dn);
+c('NH: located section blue; whole-highway lines purple and dashed (stretch not located, suite 14)',Object.entries(dn).filter(([k,v])=>v.blue).map(([k])=>k).join()==='NH-999 · MH · located section'&&dn['NH-999 · MH'].purple&&dn['NH-999 · MH'].dash&&dn['NH-998 · KA'].purple,dn);
 c('Pune baseline: every road purple',Object.values(dp).length===3&&Object.values(dp).every(v=>v.purple),dp);
 c('roads stay translucent until selected',Object.values({...db,...dn}).every(v=>v.op<1));
 

@@ -30,6 +30,7 @@ reader to prove the exported file is a genuine SQLite database; suite 08 also ru
 | 10-mobile-review | the real trimmed ride on touch: Items native scrolling on a short phone, sheet dragging and scroll hand-off, More/Signal scrims and Add popover, waveform pan/pinch without data edits, tap and long-press selection, phone rotation, tablet and desktop restoration |
 | 12-detector-parity | Review's `DSP MIRROR` on the real trimmed ride against the Kotlin golden file `fixtures/session_trimmed_90s/expected/detector.json`: default tunables, recomputed vertical vs the on-device column, calibration, every segment (timings to the nanosecond, amplitudes to 1e-5), and the Simulate panel's summary |
 | 13-section-map | no browser: every `/* ===` banner in `workbench.html` is named in the section map in `docs/workbench/README.md` |
+| 14-import-preview | the import dialog's preview (counts, warnings, sample table, draft roads on the map, live re-mapping, Cancel), the owner's 2027-01-01 accident replayed with the fictional raw files (nested `awards` list → warning, nothing held leaks into a road record), the three drawing tiers and legend, overlap and replacement notices, editing a source after import (details, colour, hostile input), "Change mapping" from stored rows, persistence, `user_version` unchanged |
 
 The mobile suites use Chromium's DevTools `Input.dispatchTouchEvent`, not synthetic DOM events.
 They wait for compositor flings to settle before tapping, and only measure `content-visibility:auto`

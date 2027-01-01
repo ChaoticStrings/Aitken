@@ -648,6 +648,18 @@ body.mode-atlas #atlas{display:block;}
 .at-prev table{border-collapse:collapse;font-size:10.5px;white-space:nowrap;width:100%;} .at-prev td,.at-prev th{padding:5px 9px;border-bottom:1px solid var(--at-line);text-align:left;}
 .at-prev th{position:sticky;top:0;background:var(--at-solid);color:var(--at-faint);font-size:9.5px;letter-spacing:.8px;text-transform:uppercase;}
 .at-mactions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;}
+/* the import dialog docks to the right so its draft roads stay visible on the map */
+#atModal.dock{inset:12px 12px 12px auto;width:min(480px,40%);background:none;backdrop-filter:none;align-items:stretch;justify-content:flex-end;pointer-events:none;}
+#atModal.dock .box{width:100%;max-height:100%;pointer-events:auto;}
+#atmPreview .atc-big{grid-template-columns:repeat(4,1fr);}
+.atp-h{margin:4px 0 8px;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--at-faint);}
+.atp-tiers{display:flex;flex-direction:column;gap:4px;margin:10px 0 6px;font-size:11px;color:var(--at-dim);}
+.atp-t{display:flex;align-items:center;gap:8px;} .atp-t i{width:22px;height:0;border-top:3px solid;flex-shrink:0;}
+.atp-t.atp-unconfirmed i,.atp-t.atp-ambiguous i{border-top-style:dashed;opacity:.8;} .atp-t.atp-baseline i{border-top-width:1px;opacity:.5;}
+.atp-w{font-size:11.5px;line-height:1.45;padding:7px 10px;border-radius:10px;margin:6px 0;border:1px solid var(--at-line);color:var(--at-dim);}
+.atp-w.warn{border-color:var(--at-warn);color:var(--at-text,inherit);background:rgba(240,160,60,.08);}
+.at-swatches{display:flex;gap:6px;flex-wrap:wrap;} .at-swatches button{width:24px;height:24px;border-radius:8px;padding:0;border:2px solid transparent;}
+.at-swatches button.on{border-color:var(--at-text,#fff);}
 
 @media (prefers-reduced-motion:reduce){#atlas *{animation-duration:.01ms !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}}
 
@@ -984,6 +996,9 @@ html[data-layout=compact][data-sheet=bottom] #atlas #atMap .leaflet-bottom.leafl
 html[data-layout=compact][data-sheet=bottom] body.mode-atlas #toast{top:calc(var(--bar-h) + var(--safe-t) + 116px);bottom:auto;}
 html[data-layout=compact][data-sheet=bottom] #atModal{align-items:flex-end;}
 html[data-layout=compact][data-sheet=bottom] #atModal .box{width:100%;max-height:90%;border-radius:20px 20px 0 0;padding-bottom:calc(18px + var(--safe-b));animation:sheetIn .28s var(--ease-sheet);}
+/* on a phone the docked import dialog is a bottom sheet over the lower 60%, the draft shows above it */
+html[data-layout=compact] #atModal.dock{inset:auto 0 0 0;width:auto;height:62%;}
+html[data-layout=compact] #atModal.dock .box{width:100%;border-radius:20px 20px 0 0;}
 
 /* ---------- compact, sideways phone / tablet: floating panels, narrower ---------- */
 html[data-layout=compact][data-sheet=side] #atlas #atSide{width:min(372px,50vw);top:8px;bottom:8px;left:8px;}
@@ -4820,6 +4835,16 @@ const MIGRATIONS = [
   CREATE INDEX IF NOT EXISTS idx_roads_name ON roads(name);
   `
 ];
+/* Tables added after v1 that older builds never read. They are created on every open instead of
+   through a version bump, because an older Workbench refuses a database whose user_version is
+   higher than it knows, and Prototype/ is served straight from a git checkout: switching branch
+   would lock Atlas out of its own data. Bump SCHEMA_VERSION only for a change old builds would
+   misread (a changed column), never for a new table.
+   source_raw: the rows of a mapped file (GeoJSON, CSV) as they were read, so its column mapping
+   can be changed after import without the file (2027-01-01). Packs need none: no columns. */
+const ADDITIVE_TABLES = `
+  CREATE TABLE IF NOT EXISTS source_raw(source_id TEXT PRIMARY KEY, kind TEXT, file TEXT, name TEXT, fields_json TEXT, rows_json TEXT, skipped INTEGER);
+`;
 
 const Store = (()=>{
   let SQL=null, db=null, dirty=false, flushing=Promise.resolve(), idb=null, handle=null, skipPrefsOnce=false;
@@ -4854,6 +4879,7 @@ const Store = (()=>{
     let cur=0; try{ const r=d.exec('PRAGMA user_version'); cur=r[0].values[0][0]; }catch(e){}
     if(cur>SCHEMA_VERSION) throw new Error(`Database schema v${cur} is newer than this Workbench understands (v${SCHEMA_VERSION}).`);
     for(let v=cur; v<SCHEMA_VERSION; v++){ d.exec(MIGRATIONS[v]); d.exec('PRAGMA user_version='+(v+1)); }
+    d.exec(ADDITIVE_TABLES);
   }
   function validate(bytes){
     const d=new SQL.Database(bytes);
@@ -5130,7 +5156,11 @@ function buildRoads(rows, map){
     geom=finalizeGeom(geom);
     if(!name && !geom) return;
     let id=cleanStr(r.id!=null&&!map.name?r.id:'')||('r'+i); while(seen.has(id)) id+='_'+i; seen.add(id);
-    const props={}; let k=0; for(const f of Object.keys(r)){ if(f==='__geom'||used.has(f)||f==='geometry'||k>=14) continue; const v=r[f]; if(v==null||v==='') continue; props[f]=typeof v==='string'?v.slice(0,240):v; k++; }
+    // A nested list or record is kept as a count, never copied: the feasibility files nest their
+    // awards this way, with names of private individuals inside that only make_packs.py holds back.
+    const props={}; let k=0; for(const f of Object.keys(r)){ if(f==='__geom'||used.has(f)||f==='geometry'||k>=14) continue; let v=r[f]; if(v==null||v==='') continue;
+      if(Array.isArray(v)) v=`${v.length} entries (a nested list; Atlas does not read it)`; else if(typeof v==='object') v='(a nested record; Atlas does not read it)';
+      props[f]=typeof v==='string'?v.slice(0,240):v; k++; }
     for(const key of ['work','year','cost']){ const v=cleanStr(r[map[key]]); if(v) props[key]=v; }
     const bb=geomBBox(geom); if(!geom) noGeom++;
     out.push({ id, name, ref:cleanStr(r[map.ref]), contractor, match:geom?'supplied':'pending', note:geom?'':'no geometry in the file', bbox:bb, geom, props });
@@ -5165,7 +5195,7 @@ function saveSource(meta, roads){
   Store.tx(()=>{
     Store._rawRun('DELETE FROM roads WHERE source_id=?',[meta.id]); Store._rawRun('DELETE FROM sources WHERE id=?',[meta.id]);
     Store._rawRun('INSERT INTO sources(id,name,region_id,license,url,retrieved,notes,n_roads,n_named,sample,imported_ms,meta_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
-      [meta.id,meta.name,meta.regionId||null,meta.license||'',meta.url||'',meta.retrieved||'',meta.notes||'',roads.length,roads.filter(r=>r.contractor).length,meta.sample?1:0,Date.now(),JSON.stringify({file:meta.file||'',mapping:meta.mapping||null})]);
+      [meta.id,meta.name,meta.regionId||null,meta.license||'',meta.url||'',meta.retrieved||'',meta.notes||'',roads.length,roads.filter(r=>r.contractor).length,meta.sample?1:0,Date.now(),JSON.stringify({file:meta.file||'',mapping:meta.mapping||null,color:meta.color||null})]);
     Store.insertMany('INSERT INTO roads VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', roads.map(r=>[meta.id,r.id,r.name,r.ref,r.contractor,r.match,r.note,r.bbox?r.bbox[0]:null,r.bbox?r.bbox[1]:null,r.bbox?r.bbox[2]:null,r.bbox?r.bbox[3]:null,r.geom?JSON.stringify(r.geom):null,JSON.stringify(r.props||{})]));
   });
 }
@@ -5174,13 +5204,87 @@ function loadSources(){
   Model.sources.clear();
   for(const r of Store.all('SELECT * FROM sources ORDER BY name')){
     const mj=r.meta_json?JSON.parse(r.meta_json):{};
-    Model.sources.set(r.id,{ meta:{ id:r.id, name:r.name, regionId:r.region_id, license:r.license, url:r.url, retrieved:r.retrieved, notes:r.notes, nRoads:r.n_roads, nNamed:r.n_named, sample:!!r.sample, importedMs:r.imported_ms, file:mj.file }, roads:null });
+    Model.sources.set(r.id,{ meta:{ id:r.id, name:r.name, regionId:r.region_id, license:r.license, url:r.url, retrieved:r.retrieved, notes:r.notes, nRoads:r.n_roads, nNamed:r.n_named, sample:!!r.sample, importedMs:r.imported_ms, file:mj.file, mapping:mj.mapping||null, color:SOURCE_COLORS.includes(mj.color)?mj.color:null }, roads:null });
   }
 }
 function ensureRoads(id){ const s=Model.sources.get(id); if(!s) return null; if(!s.roads){ s.roads=Store.all('SELECT * FROM roads WHERE source_id=?',[id]).map(roadFromRow); s.roads.forEach(r=>{ r.srcId=id; }); } return s; }
-function deleteSource(id){ Store.tx(()=>{ Store._rawRun('DELETE FROM roads WHERE source_id=?',[id]); Store._rawRun('DELETE FROM sources WHERE id=?',[id]); }); Model.sources.delete(id); }
+function deleteSource(id){ Store.tx(()=>{ Store._rawRun('DELETE FROM roads WHERE source_id=?',[id]); Store._rawRun('DELETE FROM sources WHERE id=?',[id]); Store._rawRun('DELETE FROM source_raw WHERE source_id=?',[id]); }); Model.sources.delete(id); }
 /** A road is "named" (blue) only when a contractor is stated AND the geometry is trustworthy. */
 const isNamed=(r)=>!!r.contractor && (r.match==='supplied'||r.match==='unique');
+/** How much the data says about a road, which decides how it is drawn (F. dataset roads):
+    confirmed = a contractor on trustworthy geometry (blue, bold); unconfirmed = a real award whose
+    stretch isn't located (dashed); ambiguous = contractor withheld; baseline = nobody named (faint). */
+const roadTier=(r)=>isNamed(r)?'confirmed':r.contractor?(r.match==='ambiguous'?'ambiguous':'unconfirmed'):'baseline';
+const TIER_LABEL={ confirmed:'blue: confirmed', unconfirmed:'dashed: stretch not located', ambiguous:'dashed: name ambiguous, contractor withheld', baseline:'faint: no contractor named' };
+/** Colours a source may paint its not-confirmed roads with. Blue is left out: it means "confirmed". */
+const SOURCE_COLORS=['#E8A33D','#3DD6B5','#F0679E','#C2E85A','#9AA5BC','#FF7A59'];
+
+/** A source is known by its file's own name plus the file name, so a regenerated pack replaces the
+    old copy even after you renamed it in Atlas. */
+const sourceIdFor=(draft)=>draft.replaceId||hash64(draft.name+'|'+draft.fileName);
+/** Columns whose values are lists of records that name a contractor (the feasibility files'
+    `awards` and `contracts`). The dialog maps flat columns only, so these import as "0 named":
+    exactly what happened on 2027-01-01 with blr.geojson, nh.geojson and pune.geojson. */
+function nestedLists(draft){
+  if(!draft||draft.kind==='pack'||!Array.isArray(draft.rows)) return [];
+  const conKeys=new Set(FIELD_ALIASES.contractor), out=[];
+  for(const f of draft.fields||[]){
+    let rows=0, key='';
+    for(const r of draft.rows){ const v=r[f]; if(!Array.isArray(v)) continue; const o=v.find(x=>x&&typeof x==='object'&&!Array.isArray(x)); const k=o&&Object.keys(o).find(k=>conKeys.has(fieldKey(k))); if(k){ rows++; key=key||k; } }
+    if(rows) out.push({field:f,key,rows});
+  }
+  return out;
+}
+/** The guessed mapping with the user's choices on top; geometry columns are ignored when the file
+    carries its own geometry (the dialog hides them then). */
+function effectiveMapping(draft, mapping){
+  const m=Object.assign({}, guessMapping(draft.fields||[]), mapping||{});
+  if((draft.rows||[]).some(r=>r.__geom)) m.wkt=m.lat=m.lon=m.lat2=m.lon2='';
+  return m;
+}
+/** What an import would produce, before anything is saved: the roads, counts by how they will be
+    drawn, and warnings in plain words. The dialog shows this and draws the roads as a draft. */
+function previewImport(draft, mapping){
+  const isPack=draft.kind==='pack', map=isPack?null:effectiveMapping(draft,mapping);
+  const roads=isPack?packToRoads(draft.pack):buildRoads(draft.rows||[],map);
+  const s={ total:roads.length, lines:0, points:0, noGeom:0, withContractor:0, confirmed:0, unconfirmed:0, ambiguous:0, baseline:0, regionId:regionForRoads(roads), replaces:null, overlaps:[], warnings:[] };
+  for(const r of roads){ if(!r.geom) s.noGeom++; else if(r.geom.t==='pt') s.points++; else s.lines++; if(r.contractor) s.withContractor++; s[roadTier(r)]++; }
+  const W=(level,code,text)=>s.warnings.push({level,code,text});
+  if(!roads.length) W('warn','empty','Nothing in this file becomes a road with this mapping.');
+  for(const n of nestedLists(draft)) W('warn','nested-list',`The “${n.field}” column holds a list of records with a “${n.key}” in each (${fmtInt(n.rows)} roads). Atlas reads flat columns only, so those contractors would be lost. Import the pack built from this file instead (Datasets/tools/make_packs.py): it reads the list and holds back names of private individuals.`);
+  if(roads.length&&!s.withContractor){
+    if(isPack) W('info','no-contractor','No road in this pack names a contractor: it is a baseline, drawn as faint lines under everything else.');
+    else W('warn','no-contractor',map.contractor?`The “${map.contractor}” column is empty on every record, so no road would name a contractor.`:'No contractor column is mapped, so no road would name a contractor. Every road would be drawn as a faint baseline.');
+  }
+  if(s.noGeom) W('info','no-geometry',`${fmtInt(s.noGeom)} of ${fmtInt(s.total)} records have no geometry. After import, Atlas can look them up on OpenStreetMap by name (the source needs a city region).`);
+  if(draft.skipped) W('info','skipped',`${fmtInt(draft.skipped)} features are not lines or points (polygons, say) and are skipped.`);
+  const id=sourceIdFor(draft), ex=Model.sources.get(id);
+  if(ex) { s.replaces={id,name:ex.meta.name,nRoads:ex.meta.nRoads}; W('info','replaces',`Replaces “${ex.meta.name}” (${fmtInt(ex.meta.nRoads)} roads) already in Atlas.`); }
+  if(Store.hasDb()&&roads.length&&Model.sources.size){
+    const ids=new Set(roads.map(r=>r.id)), by=new Map();
+    for(const row of Store.all('SELECT source_id, id FROM roads')){ if(row.source_id!==id&&ids.has(row.id)) by.set(row.source_id,(by.get(row.source_id)||0)+1); }
+    by.forEach((n,sid)=>{ const o=Model.sources.get(sid); if(!o) return; s.overlaps.push({id:sid,name:o.meta.name,n}); W('info','overlap',`${fmtInt(n)} of these roads are also in “${o.meta.name}” (same road id), so both are drawn on top of each other.`); });
+  }
+  return { roads, summary:s, mapping:map };
+}
+/** Keep a mapped file's rows, so "Change mapping" works later without the file (schema v2). */
+function saveSourceRaw(id, draft){
+  Store.run('INSERT OR REPLACE INTO source_raw(source_id,kind,file,name,fields_json,rows_json,skipped) VALUES(?,?,?,?,?,?,?)',[id,draft.kind,draft.fileName,draft.name,JSON.stringify(draft.fields||[]),JSON.stringify(draft.rows||[]),draft.skipped||0]);
+}
+const hasSourceRaw=(id)=>Store.hasDb()&&Store.all('SELECT 1 x FROM source_raw WHERE source_id=?',[id]).length>0;
+function loadSourceDraft(id){
+  const r=Store.all('SELECT * FROM source_raw WHERE source_id=?',[id])[0]; if(!r) return null;
+  return { kind:r.kind, fileName:r.file, name:r.name, fields:JSON.parse(r.fields_json||'[]'), rows:JSON.parse(r.rows_json||'[]'), skipped:r.skipped||0, replaceId:id };
+}
+/** Edit a source's details after import. Everything is cleaned as on import: text only, http(s)
+    links only, a colour from SOURCE_COLORS or none. */
+function updateSourceMeta(id, patch){
+  const s=Model.sources.get(id); if(!s) return; const m=s.meta;
+  const next={ name:cleanStr(patch.name).slice(0,120)||m.name, license:cleanStr(patch.license).slice(0,300), url:safeUrl(patch.url), retrieved:cleanStr(patch.retrieved).slice(0,40), notes:cleanStr(patch.notes).slice(0,600), color:SOURCE_COLORS.includes(patch.color)?patch.color:null };
+  const row=Store.all('SELECT meta_json FROM sources WHERE id=?',[id])[0]; const mj=row&&row.meta_json?JSON.parse(row.meta_json):{}; mj.color=next.color;
+  Store.run('UPDATE sources SET name=?,license=?,url=?,retrieved=?,notes=?,meta_json=? WHERE id=?',[next.name,next.license,next.url,next.retrieved,next.notes,JSON.stringify(mj),id]);
+  Object.assign(m,next);
+}
 
 /* ---- OpenStreetMap (Overpass) geometry resolver for records that arrived without geometry ---- */
 const reEsc=(s)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -5232,6 +5336,7 @@ const Active = {
   patches:new Map(),   // sid -> L.LayerGroup
   events:new Map(),    // sid -> [{ev, marker, shown}]
   sources:new Map(),   // srcId -> {group, items:[{road, layer}]}
+  draft:null,          // the import dialog's preview: {group, items:[{road, layer}]}, or null
   agg:null, aggMode:false, selUnderlay:null
 };
 let Sel = null;        // {kind:'event'|'road'|'patch'|'session', ...}
@@ -5505,41 +5610,61 @@ function syncPatches(){
 
 /* ============================ dataset roads ============================= */
 
+/* Drawn by roadTier (E), so the map says how much the data knows. Before 2027-01-01 every road
+   without a confirmed contractor was full-weight purple: Pune's 3,217 baseline roads and 403
+   whole-highway lines buried the 235 blue ones. Now only confirmed roads are bold; a real award
+   whose stretch isn't located is dashed; a road nobody is named on is a faint line underneath. */
+const TIER_DRAW={ confirmed:{k:1,op:.52,dash:null,z:3}, unconfirmed:{k:.7,op:.4,dash:'10 7',z:2}, ambiguous:{k:.7,op:.4,dash:'4 6',z:2}, baseline:{k:.45,op:.22,dash:null,z:1} };
+const sourceColor=(r)=>{ const s=r&&r.srcId&&Model.sources.get(r.srcId); return (s&&s.meta.color)||dsColor(); };
 function roadStyleOpts(r, state){
-  const named=isNamed(r), col=named?contrColor():dsColor(), z=Map_.map?Map_.map.getZoom():12;
+  const tier=roadTier(r), T=TIER_DRAW[tier], z=Map_.map?Map_.map.getZoom():12;
   const foc=Prefs.focusContractor, dim=!!foc && !contractorsOf(r).includes(foc);
-  const base={ color:col, weight:roadWeight(z)+(state==='sel'?2:0), opacity: state==='sel'?1: state==='hover'?.9 : dim?.1 : .52, lineCap:'round', lineJoin:'round' };
-  if(r.match==='ambiguous') base.dashArray='4 6'; else base.dashArray=null;
-  return base;
+  return { color:tier==='confirmed'?contrColor():sourceColor(r), weight:Math.max(1,roadWeight(z)*T.k)+(state==='sel'?2:0), opacity: state==='sel'?1: state==='hover'?.9 : dim?.1 : T.op, dashArray:T.dash, lineCap:'round', lineJoin:'round' };
 }
 function styleRoad(it){
   const state=(Sel&&Sel.kind==='road'&&Sel.key===it.key)?'sel':'';
   if(it.layer.setStyle) it.layer.setStyle(roadStyleOpts(it.road,state));
-  if(it.casing){ const o=roadStyleOpts(it.road,state); it.casing.setStyle({weight:o.weight+3.5,opacity:o.opacity<.2?.03:(state?.75:.5)}); }
+  // a faint road gets a faint, thin casing, or the dark halo would draw it bold again
+  if(it.casing){ const o=roadStyleOpts(it.road,state), faint=o.opacity<.3; it.casing.setStyle({weight:o.weight+(faint?1.5:3.5),opacity:o.opacity<.2?.03:faint?.12:(state?.75:.5)}); }
   if(it.layer.setRadius) it.layer.setRadius(Math.max(5,roadWeight(Map_.map.getZoom())*1.2));
 }
 function roadVisible(r){ if(!r.geom) return false; if(Prefs.show.namedOnly && !isNamed(r)) return false; return true; }
 function syncSources(){
   const map=Map_.map; if(!map) return;
-  const want=Prefs.show.datasetRoads?new Set(Prefs.enabledSources.filter(id=>Model.sources.has(id))):new Set();
+  const want=Prefs.show.datasetRoads?new Set(Prefs.enabledSources.filter(id=>Model.sources.has(id))):new Set(); let added=false;
   Active.sources.forEach((s,id)=>{ if(!want.has(id)||s.namedOnly!==Prefs.show.namedOnly){ map.removeLayer(s.group); Active.sources.delete(id); } });
   want.forEach(id=>{
     if(Active.sources.has(id)) return; const src=ensureRoads(id); const group=L.layerGroup(), items=[];
-    src.roads.forEach(r=>{
+    src.roads.slice().sort((a,b)=>TIER_DRAW[roadTier(a)].z-TIER_DRAW[roadTier(b)].z).forEach(r=>{
       if(!roadVisible(r)) return; const key=`${id}:${r.id}`; let layer;
       if(r.geom.t==='pt'){ layer=new ShapeMarker(r.geom.p,{renderer:Map_.rend,shape:'diamond',radius:6,fill:true,fillOpacity:.7,bubblingMouseEvents:false}); }
       else layer=L.polyline(r.geom.p,{renderer:Map_.rend,bubblingMouseEvents:false,smoothFactor:1});
       const it={road:r,layer,key};
       if(r.geom.t==='line'){ it.casing=L.polyline(r.geom.p,{renderer:Map_.rend,interactive:false,color:isLight()?'#FFFFFF':'#04060C',lineCap:'round',lineJoin:'round',smoothFactor:1}); it.casing.addTo(group); }
-      styleRoad(it); if(layer.setStyle&&r.geom.t==='pt') layer.setStyle({fillColor:isNamed(r)?contrColor():dsColor(),color:isNamed(r)?contrColor():dsColor()});
+      styleRoad(it); if(layer.setStyle&&r.geom.t==='pt'){ const col=roadStyleOpts(r).color; layer.setStyle({fillColor:col,color:col}); }
       layer.on('mouseover',(e)=>{ if(!(Sel&&Sel.key===key)) layer.setStyle(roadStyleOpts(r,'hover')); Map_.tip.setContent(roadTipHtml(r,src)).setLatLng(e.latlng); map.openTooltip(Map_.tip); });
       layer.on('mouseout',()=>{ if(!(Sel&&Sel.key===key)) styleRoad(it); map.closeTooltip(Map_.tip); });
       layer.on('click',(e)=>{ const hit=pickEvent(e.containerPoint); if(hit) selectEvent(hit,{pan:false}); else selectRoad(r,src.meta.id,{pan:false}); });
       layer.addTo(group); items.push(it);
     });
-    group.addTo(map); Active.sources.set(id,{group,items,namedOnly:Prefs.show.namedOnly});
+    group.addTo(map); Active.sources.set(id,{group,items,namedOnly:Prefs.show.namedOnly}); added=true;
   });
+  // sources are drawn in list order, so a baseline source added last would cover the blue roads of another
+  if(added) Active.sources.forEach(s=>s.items.forEach(it=>{ if(roadTier(it.road)==='confirmed'){ if(it.casing) it.casing.bringToFront(); it.layer.bringToFront(); } }));
 }
+/** The import dialog's draft: the roads an import would produce, drawn exactly as they will be
+    (same tiers), not clickable, removed on Import or Cancel. */
+function drawDraft(roads){
+  clearDraft(); const map=Map_.map; if(!map) return;
+  const group=L.layerGroup(), items=[];
+  roads.filter(r=>r.geom).sort((a,b)=>TIER_DRAW[roadTier(a)].z-TIER_DRAW[roadTier(b)].z).forEach(r=>{
+    const layer=r.geom.t==='pt'?new ShapeMarker(r.geom.p,{renderer:Map_.rend,shape:'diamond',radius:6,fill:true,fillOpacity:.7,interactive:false}):L.polyline(r.geom.p,{renderer:Map_.rend,interactive:false,smoothFactor:1});
+    layer.setStyle(roadStyleOpts(r,'')); if(r.geom.t==='pt'){ const col=roadStyleOpts(r).color; layer.setStyle({fillColor:col,color:col}); }
+    layer.addTo(group); items.push({road:r,layer});
+  });
+  group.addTo(map); Active.draft={group,items};
+}
+function clearDraft(){ if(Active.draft){ if(Map_.map) Map_.map.removeLayer(Active.draft.group); Active.draft=null; } }
 function roadTipHtml(r,src){
   const named=isNamed(r);
   return `<div><b>${esc(r.name||r.ref||'Unnamed road')}</b></div><div class="sub">${named?esc(contrLabel(r)):(r.contractor?esc(contrLabel(r))+' (unconfirmed match)':'no contractor named')} · ${esc(src.meta.name)}</div>`;
@@ -5804,7 +5929,7 @@ function renderSessions(){
 /* ----- source list ----- */
 function sourceBody(s){
   const m=s.meta, reg=allRegions().find(r=>r.id===m.regionId);
-  return `<span class="at-srcswatch"></span><div class="at-rmain"><div class="at-rt"><span class="nm">${esc(m.name)}</span>${m.sample?'<span class="at-pill warn">SAMPLE</span>':''}${m.nPending?`<span class="at-pill warn" title="${m.nPending} record(s) have no geometry yet">${m.nPending} to place</span>`:''}</div>
+  return `<span class="at-srcswatch" style="${swatchBg(m)}"></span><div class="at-rmain"><div class="at-rt"><span class="nm">${esc(m.name)}</span>${m.sample?'<span class="at-pill warn">SAMPLE</span>':''}${m.nPending?`<span class="at-pill warn" title="${m.nPending} record(s) have no geometry yet">${m.nPending} to place</span>`:''}</div>
     <div class="at-rs">${fmtInt(m.nRoads)} roads · ${fmtInt(m.nNamed)} named${reg?' · '+esc(reg.name):''}</div></div>
     <div class="at-racts">${m.nPending?'<button class="ghost" data-act="resolve" title="Find these roads on OpenStreetMap by name">&#8635;</button>':''}<button class="ghost" data-act="zoom" title="Zoom to this source">&#9678;</button><button class="ghost" data-act="info" title="Provenance">&#9432;</button><button class="ghost" data-act="del" title="Remove source">&#10005;</button></div><button class="ghost at-kebab" data-act="menu" aria-label="Row actions" title="Actions">&#8942;</button>`;
 }
@@ -5863,8 +5988,9 @@ function renderLegend(){
   const el=$('#atLegend'); el.classList.toggle('min',!!Prefs.legendMin);
   const sym=(shape,fill,hollow)=>`<svg viewBox="0 0 16 16" width="16" height="16"><g ${hollow?`fill="${fill}" fill-opacity=".12" stroke="${fill}" stroke-width="1.6"`:`fill="${fill}" fill-opacity=".7" stroke="rgba(255,255,255,.7)" stroke-width="1"`}>${{circle:'<circle cx="8" cy="8" r="5.5"/>',diamond:'<path d="M8 1.5 14 8 8 14.5 2 8z"/>',triangle:'<path d="M8 2 14.5 13.5H1.5z"/>',square:'<rect x="2.5" y="2.5" width="11" height="11" rx="1.2"/>'}[shape]}</g></svg>`;
   el.innerHTML=`<h5><span>Legend</span><span>${Prefs.legendMin?'+':'–'}</span></h5><div class="lg-body">
-    <div class="lg-row"><span class="lg-line" style="border-color:var(--at-ds)"></span>Road in a dataset</div>
-    <div class="lg-row"><span class="lg-line" style="border-color:var(--at-contr)"></span>Named contractor</div>
+    <div class="lg-row"><span class="lg-line" style="border-color:var(--at-contr);border-top-width:3px"></span>Confirmed contractor</div>
+    <div class="lg-row"><span class="lg-line" style="border-color:var(--at-ds);border-top-style:dashed;opacity:.75"></span>Contractor named, stretch not located</div>
+    <div class="lg-row"><span class="lg-line" style="border-color:var(--at-ds);border-top-width:1px;opacity:.45"></span>Dataset road, no contractor named</div>
     <div class="lg-row"><span class="lg-line" style="border-color:var(--at-route);border-top-width:3px;opacity:.55"></span>Ride route (stacks)</div>
     <div class="lg-row"><span class="lg-line" style="border-color:var(--at-patch);border-top-style:dashed;border-top-width:3px"></span>Rough patch</div>
     <div class="at-sevbar" style="margin:10px 0 2px"></div><div class="at-sevlab"><span>M0</span><span>M3</span><span>M6</span><span>M10</span></div>
@@ -6181,15 +6307,30 @@ function roadCard(r, srcId){
   body+=`<div class="atc-actions"><button data-card="fitroad">Zoom to road</button>${r.contractor?`<button data-card="focusc" data-v="${esc(r.contractor)}">Highlight ${esc(r.contractor.length>22?r.contractor.slice(0,21)+'…':r.contractor)}</button>`:''}</div>`;
   return cardShell(`<div class="atc-badge" style="background:${named?'var(--at-contr)':'var(--at-ds)'};font-size:18px">&#9473;</div>`, esc(r.name||r.ref||'Unnamed road'), esc([r.ref&&r.name?r.ref:'', src?src.meta.name:''].filter(Boolean).join(' · ')), body);
 }
-function showSourceCard(id){
+// m.color is one of SOURCE_COLORS (checked on load and on save), so it is safe inside a style attribute
+const swatchBg=(m)=>m.color?`background:linear-gradient(135deg,${m.color} 50%,var(--at-contr) 50%);box-shadow:none;`:'';
+/** A source's card. opts.edit swaps the provenance for a form: what the file said can be
+    corrected here after import (it was fixed at import before 2027-01-01). */
+function showSourceCard(id, opts={}){
   const s=ensureRoads(id); const m=s.meta; const regs=allRegions().filter(r=>r.id!=='india');
+  if(opts.edit){
+    const sw=[['',dsColor(),'Default purple']].concat(SOURCE_COLORS.map(c=>[c,c,c])).map(([v,c,t])=>`<button type="button" data-card="srccol" data-v="${v}" title="${esc(t)}" class="${(m.color||'')===v?'on':''}" style="background:${c}"></button>`).join('');
+    const body=`<div class="atc-sec"><h6>Edit details</h6><div class="at-form" style="grid-template-columns:90px 1fr">
+      <label>Name</label><input type="text" id="atsName" value="${esc(m.name)}"><label>Licence</label><input type="text" id="atsLic" value="${esc(m.license||'')}">
+      <label>Link</label><input type="text" id="atsUrl" placeholder="https://…" value="${esc(m.url||'')}"><label>Data date</label><input type="text" id="atsRet" value="${esc(m.retrieved||'')}">
+      <label>Notes</label><textarea id="atsNotes" rows="4">${esc(m.notes||'')}</textarea>
+      <label>Colour</label><div class="at-swatches">${sw}</div></div>
+      <div class="at-hint">The colour paints this source's roads that have no confirmed contractor. Confirmed roads stay blue in every source.</div></div>
+      <div class="atc-actions"><button data-card="srcinfo" data-id="${id}">Cancel</button><button class="primary" data-card="srcsave" data-id="${id}">Save</button></div>`;
+    card().innerHTML=cardShell(`<div class="atc-badge at-srcswatch" style="${swatchBg(m)}width:42px;height:42px;border-radius:13px"></div>`, esc(m.name), 'Edit data source', body); card().classList.add('on'); return;
+  }
   const n={supplied:0,unique:0,ambiguous:0,unlocated:0,none:0,pending:0}; s.roads.forEach(r=>{ n[r.match]=(n[r.match]||0)+1; });
   const body=`<div class="atc-sec"><div class="atc-big"><div><div class="v">${fmtInt(m.nRoads)}</div><div class="k">roads</div></div><div><div class="v" style="color:var(--at-contr)">${fmtInt(s.roads.filter(isNamed).length)}</div><div class="k">named</div></div><div><div class="v">${fmtInt(n.pending+n.none)}</div><div class="k">unplaced</div></div></div></div>
     <div class="atc-sec"><h6>Provenance</h6>${kv('File',esc(m.file||'–'),false)}${kv('Licence',esc(m.license||'not recorded'),false)}${kv('Retrieved',esc(m.retrieved||'–'),false)}${safeUrl(m.url)?`<div class="at-kv"><span class="k">Link</span><span class="v" style="font-family:inherit"><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener" style="color:var(--at-contr)">open</a></span></div>`:''}${m.notes?`<div class="at-hint" style="margin-top:6px">${esc(m.notes)}</div>`:''}</div>
     <div class="atc-sec"><h6>Geometry</h6>${kv('Came with the data',n.supplied)}${kv('Matched to one OSM road',n.unique)}${kv('Ambiguous name',n.ambiguous)}${n.unlocated?kv('Whole road, stretch not located',n.unlocated):''}${kv('Not found / waiting',n.none+n.pending)}
       <div class="at-row2" style="margin-top:8px"><select data-card="region">${'<option value="">Region: none</option>'+regs.map(r=>`<option value="${esc(r.id)}"${r.id===m.regionId?' selected':''}>Region: ${esc(r.name)}</option>`).join('')}</select></div></div>
-    <div class="atc-actions"><button data-card="srczoom" data-id="${id}">Zoom to source</button>${n.pending?`<button class="primary" data-card="srcresolve" data-id="${id}">Look up ${n.pending} on OSM</button>`:''}</div>`;
-  card().innerHTML=cardShell(`<div class="atc-badge at-srcswatch" style="width:42px;height:42px;border-radius:13px"></div>`, esc(m.name), 'Contractor data source', body); card().classList.add('on');
+    <div class="atc-actions"><button data-card="srczoom" data-id="${id}">Zoom to source</button><button data-card="srcedit" data-id="${id}">Edit details</button>${hasSourceRaw(id)?`<button data-card="srcremap" data-id="${id}" title="Open the import dialog again with the original rows">Change mapping</button>`:''}${n.pending?`<button class="primary" data-card="srcresolve" data-id="${id}">Look up ${n.pending} on OSM</button>`:''}</div>`;
+  card().innerHTML=cardShell(`<div class="atc-badge at-srcswatch" style="${swatchBg(m)}width:42px;height:42px;border-radius:13px"></div>`, esc(m.name), 'Contractor data source', body); card().classList.add('on');
 }
 function bindCard(){
   card().addEventListener('click',(e)=>{
@@ -6204,6 +6345,14 @@ function bindCard(){
     else if(k==='ev'){ const key=b.dataset.key, sid=key.split(':')[0]; hydrate(sid); const ev=eventsOf(sid).find(x=>x.key===key); if(ev) selectEvent(ev); }
     else if(k==='srczoom') zoomSource(b.dataset.id);
     else if(k==='srcresolve') runResolve(b.dataset.id);
+    else if(k==='srcedit') showSourceCard(b.dataset.id,{edit:true});
+    else if(k==='srcinfo') showSourceCard(b.dataset.id);
+    else if(k==='srccol'){ card().querySelectorAll('[data-card=srccol]').forEach(x=>x.classList.toggle('on',x===b)); }
+    else if(k==='srcsave'){ const id=b.dataset.id, col=card().querySelector('[data-card=srccol].on');
+      updateSourceMeta(id,{ name:$('#atsName').value, license:$('#atsLic').value, url:$('#atsUrl').value, retrieved:$('#atsRet').value, notes:$('#atsNotes').value, color:col?col.dataset.v:'' });
+      const a=Active.sources.get(id); if(a) a.items.forEach(it=>{ styleRoad(it); if(it.road.geom.t==='pt'){ const c=roadStyleOpts(it.road).color; it.layer.setStyle({fillColor:c,color:c}); } });
+      searchVer++; renderSources(); renderIndex(); showSourceCard(id); toast('Saved.','ok'); }
+    else if(k==='srcremap') remapSource(b.dataset.id);
   });
   card().addEventListener('change',(e)=>{
     if(e.target.dataset.card!=='region') return; const sid=card().querySelector('[data-id]'); const id=sid&&sid.dataset.id; if(!id||!Model.sources.has(id)) return;
@@ -6251,48 +6400,75 @@ async function routeFiles(files){
   if(zips.length) await importZips(zips); if(others.length) await importSourceFiles(others);
 }
 
-/* ---- field-mapping dialog ---- */
-function openSourceModal(draft){
+/* ---- import dialog: mapping + preview ----
+   Docked beside the map, not over it, so the draft (F. drawDraft) is visible while you choose.
+   Every change of a column re-runs previewImport (E) and redraws the draft, so "0 of 308 roads
+   name a contractor" is on screen before Import, not discovered afterwards. opts.replaceId is
+   set by "Change mapping" on a source card: the import then replaces that source in place. */
+function openSourceModal(draft, opts={}){
   return new Promise((resolve)=>{
     const modal=$('#atModal'), box=$('#atModalBox'); const regs=allRegions().filter(r=>r.id!=='india');
-    const close=()=>{ modal.classList.remove('on'); resolve(); };
-    const isPack=draft.kind==='pack', fields=draft.fields||[], guess=isPack?{}:guessMapping(fields);
-    const sel=(id,cur,none)=>`<select id="${id}"><option value="">${none||'— none —'}</option>${fields.map(f=>`<option value="${esc(f)}"${f===cur?' selected':''}>${esc(f)}</option>`).join('')}</select>`;
+    if(opts.replaceId) draft=Object.assign({},draft,{replaceId:opts.replaceId});
+    const id=sourceIdFor(draft), ex=Model.sources.get(id);
+    const close=()=>{ clearDraft(); modal.classList.remove('on','dock'); resolve(); };
+    const isPack=draft.kind==='pack', fields=draft.fields||[], guess=isPack?{}:Object.assign(guessMapping(fields),opts.mapping||{});
+    const sel=(sid,cur,none)=>`<select id="${sid}" data-map="1"><option value="">${none||'— none —'}</option>${fields.map(f=>`<option value="${esc(f)}"${f===cur?' selected':''}>${esc(f)}</option>`).join('')}</select>`;
     const hasGeom=!isPack && draft.rows.some(r=>r.__geom);
-    const prevCols=isPack?[]:[guess.name,guess.contractor,guess.ref].filter(Boolean);
     const src=isPack?(draft.pack.source||{}):{};
-    box.innerHTML=`<h3>Add contractor data source</h3><p class="lead">${isPack?`Atlas data-source pack · ${fmtInt((draft.pack.roads||[]).length)} roads`:`${esc(draft.fileName)} · ${fmtInt(draft.rows.length)} records${draft.skipped?` · ${draft.skipped} non-line geometries skipped`:''}. Check the guesses below.`}</p>
-      <div class="at-form"><label>Source name</label><input type="text" id="atmName" value="${esc(draft.name)}">
-        <label>Region</label><select id="atmRegion"><option value="">Auto-detect from geometry</option>${regs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>
-        <label>Licence / provenance</label><input type="text" id="atmLic" placeholder="e.g. KPPP open data, CC-BY, own research" value="${esc(src.license||'')}">
-        <label>Link (optional)</label><input type="text" id="atmUrl" placeholder="https://…" value="${esc(src.url||'')}">
+    // replacing keeps what you typed last (name, licence, link, region, colour); the data's own date and notes come from the new file
+    const pre={ name:ex?ex.meta.name:draft.name, lic:ex?ex.meta.license:(src.license||''), url:ex?ex.meta.url:(src.url||''), region:ex?ex.meta.regionId:'' };
+    const kindLabel=isPack?'Atlas data-source pack':draft.kind==='geojson'?'GeoJSON':'table (CSV / JSON records)';
+    box.innerHTML=`<h3>${opts.replaceId?'Change the column mapping':'Add contractor data source'}</h3><p class="lead">${esc(draft.fileName)} · ${kindLabel}${isPack?'':' · check the column guesses'}. Nothing is saved until you press Import; the roads are drawn on the map as a draft.</p>
+      <div class="at-form"><label>Source name</label><input type="text" id="atmName" value="${esc(pre.name)}">
+        <label>Region</label><select id="atmRegion" data-map="1"><option value="">Auto-detect from geometry</option>${regs.map(r=>`<option value="${esc(r.id)}"${r.id===pre.region?' selected':''}>${esc(r.name)}</option>`).join('')}</select>
+        <label>Licence / provenance</label><input type="text" id="atmLic" placeholder="e.g. KPPP open data, CC-BY, own research" value="${esc(pre.lic)}">
+        <label>Link (optional)</label><input type="text" id="atmUrl" placeholder="https://…" value="${esc(pre.url)}">
         ${isPack?'':`<label>Road name</label>${sel('atmName_f',guess.name)}<label>Road ref / number</label>${sel('atmRef_f',guess.ref)}<label>Contractor</label>${sel('atmCon_f',guess.contractor)}
         <label>Geometry</label>${hasGeom?'<div class="at-hint">Found in the file, nothing to map.</div><span></span>':`<div class="at-hint">Not in the file. Pick columns, or leave empty to look the roads up on OpenStreetMap by name.</div><span></span><label>WKT column</label>${sel('atmWkt',guess.wkt)}<label>Latitude / longitude</label><div style="display:flex;gap:6px">${sel('atmLat',guess.lat)}${sel('atmLon',guess.lon)}</div><label>End lat / lon (optional)</label><div style="display:flex;gap:6px">${sel('atmLat2',guess.lat2)}${sel('atmLon2',guess.lon2)}</div>`}`}</div>
-      ${prevCols.length?`<div class="at-prev"><table><tr>${prevCols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${draft.rows.slice(0,6).map(r=>`<tr>${prevCols.map(c=>`<td>${esc(String(r[c]==null?'':r[c]).slice(0,48))}</td>`).join('')}</tr>`).join('')}</table></div>`:''}
+      <h6 class="atp-h">Preview</h6><div id="atmPreview"></div><div id="atmWarn"></div>
+      <div class="at-prev"><table id="atmSample"></table></div>
       <div class="at-mactions"><button id="atmCancel">Cancel</button><button class="primary" id="atmGo">Import</button></div>`;
-    modal.classList.add('on');
+    modal.classList.add('on','dock');
+    const readMapping=()=>{ if(isPack) return null; const v=(k)=>{ const e=$('#'+k); return e?e.value:''; };
+      const m=Object.assign({},guess,{ name:v('atmName_f'), ref:v('atmRef_f'), contractor:v('atmCon_f') });
+      if(!hasGeom){ m.wkt=v('atmWkt'); m.lat=v('atmLat'); m.lon=v('atmLon'); m.lat2=v('atmLat2'); m.lon2=v('atmLon2'); } return m; };
+    let last=null, lastBB='';
+    const refresh=()=>{
+      last=previewImport(draft, readMapping()); const S=last.summary, regionId=$('#atmRegion').value||S.regionId, reg=allRegions().find(r=>r.id===regionId);
+      const big=(v,k,style)=>`<div><div class="v"${style?` style="${style}"`:''}>${v}</div><div class="k">${k}</div></div>`;
+      const tiers=[['confirmed','var(--at-contr)'],['unconfirmed','var(--at-ds)'],['ambiguous','var(--at-ds)'],['baseline','var(--at-ds)']].filter(([t])=>S[t]).map(([t,c])=>`<span class="atp-t atp-${t}"><i style="border-color:${c}"></i>${fmtInt(S[t])} ${esc(TIER_LABEL[t])}</span>`).join('')+(S.noGeom?`<span class="atp-t"><i style="border-color:var(--at-faint);border-top-style:dotted"></i>${fmtInt(S.noGeom)} not drawn: no geometry yet</span>`:'');
+      $('#atmPreview').innerHTML=`<div class="atc-big">${big(fmtInt(S.total),'roads')}${big(`${fmtInt(S.withContractor)} of ${fmtInt(S.total)}`,'name a contractor',S.withContractor?'':'color:var(--at-warn)')}${big(fmtInt(S.confirmed),'confirmed (blue)','color:var(--at-contr)')}${big(reg?esc(reg.name):'–','region')}</div><div class="atp-tiers">${tiers}</div>`;
+      $('#atmWarn').innerHTML=S.warnings.map(w=>`<div class="atp-w ${w.level}">${w.level==='warn'?'&#9888;':'&#9432;'} ${esc(w.text)}</div>`).join('');
+      const rows=last.roads.slice(0,8);
+      $('#atmSample').innerHTML=`<tr><th>Road</th><th>Ref</th><th>Contractor</th><th>Drawn as</th></tr>`+rows.map(r=>`<tr><td>${esc((r.name||'–').slice(0,40))}</td><td>${esc((r.ref||'').slice(0,20))}</td><td>${esc((contrLabel(r)).slice(0,40))}</td><td>${esc(r.geom?TIER_LABEL[roadTier(r)].split(':')[0]:'not drawn')}</td></tr>`).join('')+(last.roads.length>rows.length?`<tr><td colspan="4" class="at-hint">+${fmtInt(last.roads.length-rows.length)} more</td></tr>`:'');
+      drawDraft(last.roads);
+      let bb=null; last.roads.forEach(r=>{ if(r.bbox) bb=bboxUnion(bb,r.bbox); }); const k=bb?bb.map(x=>x.toFixed(3)).join():''; if(bb&&k!==lastBB){ lastBB=k; const dockW=modal.classList.contains('dock')&&!$('html').matches('[data-layout=compact]')?box.getBoundingClientRect().width+30:null; fitBBox(bb,dockW?{right:dockW}:{}); }
+    };
+    const soon=debounce(refresh,120);
+    box.querySelectorAll('[data-map]').forEach(e=>e.addEventListener('change',()=>soon()));
+    try{ refresh(); }catch(e){ console.error(e); toast('Preview failed: '+e.message,'err'); }
     $('#atmCancel').onclick=close;
     $('#atmGo').onclick=()=>{
       try{
-        const name=$('#atmName').value.trim()||draft.name; let roads, mapping=null;
-        if(isPack) roads=packToRoads(draft.pack);
-        else{ mapping=Object.assign({},guess,{ name:$('#atmName_f').value, ref:$('#atmRef_f').value, contractor:$('#atmCon_f').value });
-          if(!hasGeom){ mapping.wkt=$('#atmWkt').value; mapping.lat=$('#atmLat').value; mapping.lon=$('#atmLon').value; mapping.lat2=$('#atmLat2').value; mapping.lon2=$('#atmLon2').value; }
-          else { mapping.wkt=mapping.lat=mapping.lon=mapping.lat2=mapping.lon2=''; }
-          if(!mapping.name && !mapping.contractor && !hasGeom){ toast('Pick at least a road-name or contractor column.','err'); return; }
-          roads=buildRoads(draft.rows,mapping); }
+        const mapping=readMapping();
+        if(!isPack && !mapping.name && !mapping.contractor && !hasGeom){ toast('Pick at least a road-name or contractor column.','err'); return; }
+        const p=previewImport(draft, mapping), roads=p.roads;
         if(!roads.length){ toast('No usable records found with that mapping.','err'); return; }
-        const id=hash64(name+'|'+draft.fileName), regionId=$('#atmRegion').value||regionForRoads(roads)||null;
-        const meta={ id, name, regionId, license:$('#atmLic').value.trim(), url:safeUrl($('#atmUrl').value), retrieved:cleanStr(src.retrieved).slice(0,40)||new Date().toISOString().slice(0,10), notes:cleanStr(src.notes).slice(0,600), sample:!!src.sample, file:draft.fileName, mapping };
-        saveSource(meta,roads); Active.sources.delete(id);
+        const name=$('#atmName').value.trim()||draft.name, regionId=$('#atmRegion').value||regionForRoads(roads)||null;
+        const meta={ id, name, regionId, license:$('#atmLic').value.trim(), url:safeUrl($('#atmUrl').value), retrieved:cleanStr(src.retrieved).slice(0,40)||(ex&&!isPack?ex.meta.retrieved:'')||new Date().toISOString().slice(0,10), notes:cleanStr(src.notes).slice(0,600)||(ex&&!isPack?ex.meta.notes:''), sample:!!src.sample, file:draft.fileName, mapping:p.mapping, color:ex?ex.meta.color:null };
+        clearDraft(); saveSource(meta,roads); if(!isPack) saveSourceRaw(id,draft); Active.sources.forEach((a,sid)=>{ if(sid===id){ Map_.map.removeLayer(a.group); Active.sources.delete(sid); } });
         loadSources(); refreshSourceCounts(); srcSet.add(id); searchVer++; afterSelChange(); renderSources(); renderIndex(); renderRegions(); Store.flush();
         const named=roads.filter(r=>r.contractor).length, pend=roads.filter(r=>r.match==='pending').length;
-        toast(`Added “${name}”: ${fmtInt(roads.length)} roads, ${fmtInt(named)} with a contractor${pend?`, ${pend} still need geometry (use ↻ on the source)`:''}.`,'ok');
-        let bb=null; roads.forEach(r=>{ if(r.bbox) bb=bboxUnion(bb,r.bbox); }); if(bb) fitBBox(bb);
+        toast(`${ex?'Replaced':'Added'} “${name}”: ${fmtInt(roads.length)} roads, ${fmtInt(named)} with a contractor${pend?`, ${pend} still need geometry (use ↻ on the source)`:''}.`,named?'ok':undefined);
         close();
       }catch(e){ console.error(e); toast('Import failed: '+e.message,'err'); }
     };
   });
+}
+/** "Change mapping" on a source card: the stored rows go back through the same dialog. */
+async function remapSource(id){
+  const d=loadSourceDraft(id), s=Model.sources.get(id); if(!d||!s){ toast('This source keeps no original rows (packs have no columns to map).','err'); return; }
+  await openSourceModal(d,{replaceId:id, mapping:s.meta.mapping||null});
 }
 
 /* ============================ MODES, DROP, BOOT =========================
@@ -6395,7 +6571,7 @@ async function boot(){
 }
 
 /* ---- test / power-user hook ---- */
-window.AitkenAtlas = { Prefs, Model, Store, Active, T, importZips, importSourceFiles, routeFiles, setMode, refresh, doRefresh, selectEvent, selectRoad, selectSession, eventsOf, hydrate, rideEvidence, readSourceDraft, buildRoads, guessMapping, parseWKT, normalizeGeometry, resolveGeometries, clusterWays, saveSource, loadSources, ensureRoads, computeStats, mOfPeak, goRegion, reloadAll, get map(){ return Map_.map; }, get sel(){ return Sel; }, GENERATIONS, EVENT_TYPES, passEvent, sessionsView, sessList, srcList, runSearch, boot:()=>boot() };
+window.AitkenAtlas = { Prefs, Model, Store, Active, T, importZips, importSourceFiles, routeFiles, setMode, refresh, doRefresh, selectEvent, selectRoad, selectSession, eventsOf, hydrate, rideEvidence, readSourceDraft, buildRoads, guessMapping, previewImport, nestedLists, roadTier, updateSourceMeta, remapSource, parseWKT, normalizeGeometry, resolveGeometries, clusterWays, saveSource, loadSources, ensureRoads, computeStats, mOfPeak, goRegion, reloadAll, get map(){ return Map_.map; }, get sel(){ return Sel; }, GENERATIONS, EVENT_TYPES, passEvent, sessionsView, sessList, srcList, runSearch, boot:()=>boot() };
 
 boot().catch(e=>{ console.error('Atlas boot failed',e); });
 })();

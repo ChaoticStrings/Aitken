@@ -40,7 +40,7 @@ c('independent sqlite3 integrity_check = ok',q('pragma integrity_check')==='ok')
 c('gps rows stored',+q('select count(*) from gps')>5000,q('select count(*) from gps')); c('segments stored with derived positions',+q('select count(*) from segments where lat is not null')>300,q('select count(*) from segments where lat is not null'));
 c('prefs row stored in ui_state',q("select count(*) from ui_state where key='prefs'")==='1');
 c('generation column queryable',q("select group_concat(distinct generation) from sessions").split(',').sort().join()==='v1.0,v1.1,v2',q("select group_concat(distinct generation) from sessions"));
-c('user_version = 1',q('pragma user_version')==='1');
+c('user_version = 1 (new tables are additive, so older builds still open the file)',q('pragma user_version')==='1'&&q("select count(*) from sqlite_master where name='source_raw'")==='1');
 c('no console errors (session 1)',errs.length===0,errs.slice(0,3));
 await ctx.close();
 
