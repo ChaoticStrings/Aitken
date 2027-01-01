@@ -19,6 +19,7 @@ each mode does is in the root [`README.md`](../../README.md#prototype-workbench)
 | [`testing.md`](testing.md) | The browser test suites (`Prototype/atlas-tests/`): what each covers, how to run them |
 | [`PROTOTYPE_ATLAS_VERIFICATION.md`](PROTOTYPE_ATLAS_VERIFICATION.md) | Record: how Atlas was built and checked (2026-10) |
 | [`PROTOTYPE_ATLAS_DATASETS_TRANSITION.md`](PROTOTYPE_ATLAS_DATASETS_TRANSITION.md) | Record: the standalone feasibility map folded into Atlas and `Datasets/` |
+| [`ATLAS_IMPORT_PREVIEW_VERIFICATION.md`](ATLAS_IMPORT_PREVIEW_VERIFICATION.md) | Record: the import preview, editing sources after import, and faint roads for unknowns (2027-01-01) |
 
 The detector copy inside this file (`DSP MIRROR`) is documented with the detector:
 [`../detector/README.md`](../detector/README.md).

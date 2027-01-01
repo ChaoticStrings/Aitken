@@ -40,7 +40,7 @@ c('independent sqlite3 integrity_check = ok',q('pragma integrity_check')==='ok')
 c('gps rows stored',+q('select count(*) from gps')>5000,q('select count(*) from gps')); c('segments stored with derived positions',+q('select count(*) from segments where lat is not null')>300,q('select count(*) from segments where lat is not null'));
 c('prefs row stored in ui_state',q("select count(*) from ui_state where key='prefs'")==='1');
 c('generation column queryable',q("select group_concat(distinct generation) from sessions").split(',').sort().join()==='v1.0,v1.1,v2',q("select group_concat(distinct generation) from sessions"));
-c('user_version = 1',q('pragma user_version')==='1');
+c('user_version = 1 (new tables are additive, so older builds still open the file)',q('pragma user_version')==='1'&&q("select count(*) from sqlite_master where name='source_raw'")==='1');
 c('no console errors (session 1)',errs.length===0,errs.slice(0,3));
 await ctx.close();
 
@@ -51,7 +51,13 @@ log('\n# non-Chromium fallback: export file -> import into a brand-new profile')
 fs.rmSync('/tmp/atlas-profile2',{recursive:true,force:true}); ({ctx,page,errs}=await open('/tmp/atlas-profile2'));
 c('new profile starts empty',await ev(page,()=>AitkenAtlas.Model.sessions.size)===0);
 await page.click('#modeSwitch [data-mode=atlas]'); await page.click('#atTabs [data-tab=data]'); page.once('dialog',d=>d.accept());
-await page.setInputFiles('#atDbFile','/tmp/atlas-check.sqlite'); await page.waitForTimeout(2500);
+// Through the button and the file picker, as a person does it. On 2027-01-01 this did nothing in
+// Zen: the click re-rendered the Data tab, the input that opened the picker was replaced, and its
+// change event fired on a detached node. setInputFiles on '#atDbFile' finds the NEW input, so it
+// never saw the bug.
+const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.click('[data-db=import]')]);
+await page.waitForTimeout(400);   // let the Data tab re-render while the picker is "open"
+await chooser.setFiles('/tmp/atlas-check.sqlite'); await page.waitForTimeout(2500);
 c('import restores sessions',await ev(page,()=>AitkenAtlas.Model.sessions.size)===6);
 c('import restores prefs (theme light)',await ev(page,()=>document.querySelector('#atlas').dataset.theme)==='light');
 await ctx.close();

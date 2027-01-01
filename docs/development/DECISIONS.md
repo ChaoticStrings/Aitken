@@ -258,5 +258,31 @@ one writer, so Syncthing conflicts can't arise from normal use. In the app it is
 SAF grant (the rider picks the `Field` subfolder), so the code would not change if it moved.
 **Rejected:** a separate two-way share (another folder to set up and keep paired for no gain).
 
+### Atlas import: preview first, edit after, faint roads for unknowns · default (owner's recommended answers pending)
+Added 2027-01-01 after the owner imported the raw feasibility files and got 3,976 roads with
+"0 named", all full-strength purple ([verification](../workbench/ATLAS_IMPORT_PREVIEW_VERIFICATION.md)).
+**Preview:** the import dialog docks beside the map, draws the would-be roads as a draft and
+counts them by how they will be drawn, with warnings, before anything is saved.
+**Rejected:** a summary without the draft on the map (it would not show a flood coming).
+**Editing after import:** a source's name, licence, link, data date, notes, region and colour,
+and, for mapped files (GeoJSON, CSV), its column mapping, from rows kept in the database.
+**Rejected:** editing single roads (a hand-typed contractor would break "blue comes only from
+the data" and need a new trust level).
+**Drawing:** confirmed roads stay bold blue; a real award whose stretch isn't located is dashed;
+a road that names nobody is a thin, faint line underneath. A source colour paints only its
+not-confirmed roads. **Rejected:** hiding baseline roads by default (the owner would not see
+what was imported).
+**Nested lists** (`awards`, `contracts` in the feasibility files) are found and warned about, not
+read: reading them would be a second, JavaScript copy of `make_packs.py`'s rule that holds back
+private individuals' names. The dialog points at the pack instead.
+
+### Atlas database: new tables are additive, not a version bump · default
+`Prototype/` is served straight from the git checkout that every thread works in, and an older
+Workbench refuses a database whose `user_version` is higher than it knows. A bump would lock
+the owner out of Atlas whenever a branch without it is checked out. So a table that older
+builds never read (the first is `source_raw`, 2027-01-01) is created on every open and
+`SCHEMA_VERSION` stays 1. Bump it only for a change older builds would misread.
+**Rejected:** `SCHEMA_VERSION = 2` with a migration (the lock-out above).
+
 ### Pending owner answers
 - **Licence**: the repo has none, so nobody can legally contribute yet.

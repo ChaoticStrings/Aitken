@@ -62,9 +62,15 @@ python3 Datasets/tools/make_packs.py --feasibility ~/crater-feasibility --out ~/
 ```
 
 Then open `Prototype/workbench.html`, switch to **Atlas**, and drop the three
-`datasource_*.json` files on the map (or use **+ Add source**). Each opens the mapping dialog
-once: press **Import**. Importing a regenerated pack replaces the old copy (a source is known
-by pack name plus file name).
+`datasource_*.json` files on the map (or use **+ Add source**). Each opens the import dialog
+beside the map: it draws the roads as a draft and says how many will name a contractor. Press
+**Import**. Importing a regenerated pack replaces the old copy, and the dialog says so first (a
+source is known by the pack's own name plus the file name, so renaming it in Atlas doesn't
+break this).
+
+Drop the **packs**, not the feasibility folder's `public/data/*.geojson`. Those raw files keep
+their contractors in a nested list that Atlas does not read, so they import with "0 named"
+(the dialog warns), and they don't hold back private individuals' names.
 
 ### Rebuilding from the upstream repositories
 
@@ -136,7 +142,7 @@ upstream repos (outside this repo) ──► tools/*.py ──► work/ (ignored
   OSM match (`unique`), the rule Atlas was built on
   ([Atlas verification, section 2](../workbench/PROTOTYPE_ATLAS_VERIFICATION.md)). Bengaluru is
   `unique`; located highway sections are `supplied`; the other 403 highway lines are
-  `unlocated`, drawn purple.
+  `unlocated`, drawn dashed purple.
 - **Region** (Pune, Bengaluru) is detected by Atlas from the geometry; the highways have none.
 
 ## Pack format (`aitken-datasource`, version 1)
@@ -151,7 +157,7 @@ Version 1 as Atlas has always read it, plus optional fields that older builds ig
 | `source` | `notes` *(new)* | Caveats, shown on the source card and under the road's Source (≤ 600 chars) |
 | road | `id`, `name`, `ref`, `geometry` (Line/MultiLineString), `props` | `props` values should be strings; keys starting `__` are dropped |
 | road | `contractor` | The primary contractor: drives colour, Index and focus. Defaults to the first award's |
-| road | `match` | `supplied` or `unique`: blue when a contractor is named. `unlocated` *(new)*: the award is real but its stretch isn't located, so the whole road is drawn purple and the contractor shown as unconfirmed |
+| road | `match` | `supplied` or `unique`: blue when a contractor is named. `unlocated` *(new)*: the award is real but its stretch isn't located, so the whole road is drawn dashed purple and the contractor shown as unconfirmed |
 | road | `match_note` | Shown on the card under the contractor |
 | road | `awards` *(new)* | Up to 200 `{contractor, ref, work, year, cost, status, office, note, as_published}`, all text. Every contractor listed is indexed, searchable and focusable; the card lists up to 30. Stored in `props_json.__awards`, so no schema migration |
 
@@ -183,7 +189,10 @@ A change to the pack format needs both.
   colour count confirmed ones. For the highways that reads "415 named" beside "42" blue.
 - Some Bengaluru "road works" aren't (water-line contracts name a road in their title). The
   work text is on the card, so it shows.
-- The Pune baseline paints 3,217 roads purple. Untick that source when it is in the way.
+- The Pune baseline adds 3,217 roads. They are drawn as faint lines under everything else; untick
+  the source when even that is in the way.
+- The three highway packs (MoRTH, NHAI, World Bank) share 97 highway lines by id (MoRTH and NHAI
+  share 87), so those lines are drawn once per pack. The import dialog names the overlap.
 - 403 highway lines show a whole highway for a contract covering tens of kilometres. That is
   the honest reading of the data; locating them needs kilometre markers. Toll plazas (rank 21)
   were tried on 2027-01-01 and placed 3 of 1,122; OSM kilometre stones (rank 22) are unchecked.
