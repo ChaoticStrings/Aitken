@@ -1197,6 +1197,9 @@ html[data-layout=compact][data-sheet=side] #atlas #atRegionBar{bottom:8px;}
               <button class="at-mini" id="atAddSrc">+ Add source</button></div>
             <div class="at-list" id="atSrcList" role="listbox" aria-multiselectable="true" tabindex="0" data-empty="No contractor datasets yet. Add a GeoJSON, CSV or JSON of roads and contractors."></div>
             <input type="file" id="atSrcInput" accept=".geojson,.json,.csv,.tsv,.zip" multiple hidden>
+            <!-- outside #atDbBox on purpose: renderData() rewrites that box right after the Import click,
+                 and a replaced input's change event never reaches the page (2027-01-01, Zen) -->
+            <input type="file" id="atDbFile" accept=".sqlite,.sqlite3,.db,application/vnd.sqlite3" hidden>
           </div>
 
           <div class="at-sec">
@@ -6118,7 +6121,7 @@ function renderData(){
       ${s.fsa?'<button data-db="open">Open existing…</button>':''}
       <button data-db="export">Export .sqlite</button><button data-db="import">Import .sqlite</button>
       ${s.linkedName?'<button data-db="unlink">Unlink file</button>':''}<button class="danger" data-db="reset">Erase Atlas data</button>
-    </div><input type="file" id="atDbFile" accept=".sqlite,.sqlite3,.db,application/vnd.sqlite3" hidden>
+    </div>
     <p class="at-note">The .sqlite file is a plain SQLite database (tables: sessions, gps, segments, tags, patches, sources, roads, regions, ui_state). Keep it outside the repo; <code>*.sqlite</code> is also in .gitignore as a safety net.</p>`;
   $('#atScaleBox').innerHTML=`<span class="at-mono">M = ${WB.M_SCALE.ANCHOR_M}·ln(peak ÷ ${WB.M_SCALE.FLOOR_MS2}) ÷ ln(${WB.M_SCALE.ANCHOR_PEAK_MS2} ÷ ${WB.M_SCALE.FLOOR_MS2})</span>, 0 to ${WB.M_SCALE.MAX_M}. Shared live with Review, so recalibrating there recalibrates here.`;
   const counts={}; Model.sessions.forEach(x=>{ counts[x.meta.generation]=(counts[x.meta.generation]||0)+1; });

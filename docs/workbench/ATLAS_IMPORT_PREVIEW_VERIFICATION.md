@@ -90,6 +90,18 @@ single roads (a typed contractor would need a new trust level); a schema version
   MoRTH and NHAI both have a line, the two dash patterns overlap and can read as solid.
 - India: 69 blue located sections and about 640 dashed whole-highway lines.
 
+## Follow-up the same day: "Import .sqlite" did nothing in Zen
+
+The owner tried to load the merged database through Data → Import .sqlite, and nothing happened
+after the file picker closed: no confirm prompt and no import. The bug was older than this
+change. The click handler calls `$('#atDbFile').click()` and then `renderData()`, which rewrites
+the Data box, and the file input lived inside that box. The input that opened the picker was
+replaced, so its `change` event fired on a detached node and never reached the page's listener.
+Suite 04 missed it because `setInputFiles('#atDbFile')` finds the new input. It now presses the
+button and answers Playwright's `filechooser` with the Data tab re-rendered in between. That
+test failed (sessions 0 instead of 6) and passed once the input moved to static markup, next to
+`#atSrcInput`. Suites 04, 06, 07, 09 and 14 pass.
+
 ## Known limits
 
 - The NHAI and World Bank packs come from PR 18's importers, not yet merged.
