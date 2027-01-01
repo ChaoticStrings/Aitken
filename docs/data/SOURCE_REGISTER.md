@@ -1,8 +1,11 @@
 # Open-access source register: India road works and contractor data
 
-> **Snapshot of the living Claude Doc "Open-access source register" (rev 6, prepared 2026-10-17), copied here so that sessions working in the repo can read it.**
-> The Doc is the working copy: extend it there and re-export, do not fork this file. Only the "Atlas status" section below is repo-side.
-> This is a register of where data can be obtained openly and legally. It is not a scraping run and contains no scraped data.
+> **This file is the master copy from 2027-01-01** (owner's decision). It began as a snapshot of the Claude Doc
+> "Open-access source register" (rev 6, prepared 2026-10-17); the Doc is frozen at rev 6 with a pointer here.
+> Edit this file, not the Doc. The first run from the owner's own network is recorded in
+> [`REGISTER_RUN_2027-01-01.md`](REGISTER_RUN_2027-01-01.md).
+> This is a register of where data can be obtained openly and legally. It contains no fetched data: that stays in
+> the owner's data folder, outside the repository.
 
 ## Atlas status (repo-side)
 
@@ -12,11 +15,28 @@ How each register row stands against Atlas. A source is "in Atlas" when `Dataset
 |---|---|---|---|
 | 1 | Vonter/blr-tenders-bids | Yes, as candidate matches | `datasource_blr_awards.json` (308 roads, 1,659 awards; 569 awards shown by default, the rest are names not recognised as firms) |
 | 2 | MoRTH Data Lake | Yes, snapshot of 2026-10-07 | `datasource_nh_morth.json` (403 whole-highway lines + 48 located sections) |
+| 3 | NHAI project status PDF, status 01-Oct-2025 | Yes, since 2027-01-01 | `datasource_nh_nhai.json` (295 roads: 270 highway-in-state lines + 25 located sections; 811 awards, 444 contractors) |
+| 7 | World Bank India contract awards | Yes, since 2027-01-01: only contracts whose description names an NH | `datasource_nh_worldbank.json` (15 roads: 11 highway lines + 4 located sections; 20 awards) |
 | 22 | OpenStreetMap | Geometry only, inside the packs above | `datasource_pune_osm_roads.json` is the Pune baseline (3,217 named roads, no contractor data) |
 | 23 | pothole-reporter | Input to ranks 1, 2 and 22 via `build_data.py`, `compile_contracts.py`, `build_highways.py` | none of its own |
-| 3-21, 24-30 | everything else | No importer yet | |
+| 4-6, 8-21, 24-30 | everything else | No importer yet | |
 
-Handling rules that apply to every importer written from this register are the "Handling rules for this run" below, plus: contact fields (emails, phones) are dropped at ingest, individual names are held by default (`make_packs.py` does this unless `--keep-individuals` is given), and every source cited in a public-facing figure is archived first.
+Handling rules that apply to every importer written from this register are the "Handling rules for this run" below, plus: contact fields (emails, phones) are dropped at ingest, individual names are held by default (`make_packs.py` does this unless `--keep-individuals` is given, and per partner for joint ventures), and every source cited in a public-facing figure is archived first.
+
+### Status changes on 2027-01-01
+
+From the run on the owner's network ([details](REGISTER_RUN_2027-01-01.md)). The ranked table below is rev 6 as it was; these override it.
+
+| Rank | Source | Now | What changed |
+|---|---|---|---|
+| 3 | NHAI status PDFs | **Verified** | Oct-2025 PDF downloaded and parsed: 1,003 projects, 1,001 with a contractor, 100 in Maharashtra. robots.txt is a 404. Terms **unconfirmed**: the terms pages are served only through an encrypted API. No plain listing page; the public JSON feeds have no contractor names. Archived (Wayback copy of 14 Oct 2026) |
+| 4 | PMGSY OMMAS | Partly verified | omms.nic.in does not resolve in public DNS from the owner's network (2027-01-01). Untested beyond that |
+| 5 | NHIDCL | Verified, archived | Archived on Wayback 2027-01-01. Direct download from the owner's PC failed TLS certificate validation (not bypassed). None of its works are in Maharashtra |
+| 6 | KPPP | Partly verified | robots.txt is a 404 (nothing disallowed) |
+| 7 | World Bank awards | **Verified** | CSV downloaded (35,604 rows, as of 2026-12-31). About 1,250 road works contracts, none in Maharashtra; only those naming an NH reach the map. Its dataset page could not be archived (Wayback saved a 404) |
+| 8 | ADB | Blocked | Its data site returns a Cloudflare challenge to automated clients; not worked around. Wayback save failed (520) |
+| 21 | ForceGT/india-toll-plazas | Verified, rejected as km anchors | Cloned and tested as chainage anchors: 286 usable plazas, 3 of 1,122 MoRTH sections placed. Carries contractor and in-charge names and phone numbers |
+| 26 | Wayback Machine | Partly verified | 6 of 10 cited URLs archived from the owner's PC. web.archive.org cannot be allowed in the cloud workspace, so archiving runs on the PC |
 
 ---
 
@@ -95,7 +115,17 @@ Status is one of three values. Verified means the data was inspected directly in
 
 For counsel: DPDP Act section 3(c)(ii)(B) excludes personal data that a person is legally obliged to publish, and CVC Office Order 13/3/05 tells central bodies to post monthly contract summaries with contractor name and value. Whether either covers re-use here is a legal question. Both were read through secondary copies only.
 
-## Next steps for your own network
+## Next steps (updated 2027-01-01)
+
+Done on 2027-01-01: most of steps 1, 2 and 4 below (robots.txt, archive, NHAI PDF, World Bank). What is left, in order:
+
+1. Save NHAI's terms and copyright pages from a browser and record what they say about re-use.
+2. Kilometre markers: check whether OSM kilometre-stone points (rank 22) can place point jobs such as the NH-48 FOBs near Pune. Toll plazas could not.
+3. Look for NHAI's "completed" and "awarded" editions, and a newer edition than Oct-2025.
+4. File the two RTI requests (PMC, PMRDA) drafted for the owner; drafts are in the project files, not here.
+5. Steps 3, 5 and 6 below are unchanged.
+
+## Next steps for your own network (rev 6, 2026-10-17)
 
 1. Before any download: put a monitored contact in the User-Agent, read robots.txt and terms for nhai.gov.in, nhidcl.com, omms.nic.in and kppp.karnataka.gov.in, then archive every URL cited here with Save Page Now and record the snapshot links.
 2. Pull the highway files: NHAI status PDFs and NHIDCL monthly PDFs. Extract the tables, drop email and phone columns, keep firm names, and set individual names aside for counsel. Try the toll-plaza anchors (rank 21) to place chainage on geometry.

@@ -10,6 +10,42 @@ otherwise be re-asked in a later session.
 
 ---
 
+## D-2027-01-01 · Source register run
+
+### The repo's `SOURCE_REGISTER.md` is the master; the Claude Doc is frozen at rev 6 · confirmed
+Every thread reads the repo, and the repo keeps history. The Doc had not changed since October
+while the repo's Atlas table had. **Rejected:** keeping both live (that is how they drifted)
+and making the Doc the master (threads working in the repo can't see its edits). Because the
+repo is public, the register must never hold personal data; it holds sources, not records.
+This is likely what the lost handoff decision D15 asked; its text didn't survive.
+
+### Fetching runs on the owner's PC, not in the cloud · confirmed
+The .gov.in sites are reached from an Indian home connection, through a Remote Control session,
+with a monitored contact in the User-Agent (`DATASETS_CONTACT`, kept outside the repo). All
+downloads stay in the owner's data folder, outside the repository. **Rejected:** the cloud
+workspace for Indian government sites (some may refuse foreign cloud addresses, untested), and
+for Wayback (web.archive.org can't be allowed there).
+
+### One contract-record format for every highway source · default
+Importers write the fields `build_highways.py` already read from MoRTH, so one geometry and
+place-name check serves MoRTH, NHAI and the World Bank. **Rejected:** a geometry step per
+source (three copies of the falsifiable check, which would drift).
+
+### Toll plazas are not used as kilometre anchors · default
+The bar set with the owner: keep it only if it placed more than the 48 that the place-name
+check places. It placed 3 of 1,122 ([run note](../data/REGISTER_RUN_2027-01-01.md)).
+
+### World Bank joint-venture partners are one record · default
+The Bank lists each partner as a row under one contract number. Merged, the partners show as
+"A + B (JV)" with the amount once, or each amount as published when they differ. Individuals
+are held per partner. **Rejected:** one record per partner (one contract drawn twice, the amount
+counted twice).
+
+### A challenge page is a block · default
+ADB's data site answered with a Cloudflare challenge; it was left alone, as the register's
+no-CAPTCHA rule says. The same goes for certificate errors: NHIDCL's TLS failure was not
+bypassed, because turning off certificate checks lets any server pass as the site.
+
 ## D-2026-12-31 · Session names and pauses
 
 ### Session folders are named by place from a places file the owner syncs · confirmed (decision card)
