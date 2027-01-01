@@ -53,6 +53,14 @@ class Chainage(unittest.TestCase):
         # a real expressway starts before its zero point: "Km -0.600 to Km 5.300" is 5.9 km, not a point at 5.3
         self.assertEqual(spans("Fictional Expressway Km -0.600 to Km 5.300"), [(-0.6, 5.3)])
 
+    def test_negative_start_in_plus_notation(self):
+        self.assertEqual(spans("from Km -0+342 to Km 20+223"), [(-0.342, 20.223)])
+
+    def test_a_length_is_not_a_chainage(self):
+        # "length km 140.350" is how long the project is, not where: it must not become a point at km 140.35
+        self.assertEqual(spans("Aaa - Bbb section Km 725.000 to Km 865.350 (length km 140.350)"), [(725.0, 865.35)])
+        self.assertEqual(spans("Service road, Length Km. 1.605, at Ch.837+063"), [(837.063, 837.063)])
+
     def test_reversed_range_is_ordered(self):
         self.assertEqual(spans("Km 77.000 to Km 50.700"), [(50.7, 77.0)])
 
@@ -175,6 +183,12 @@ class NhaiRows(unittest.TestCase):
         recs, f = nhai.parse_tables([[OCT_HEADER, ["65", "Aaa - Bbb road, Milepost 40/0 to 115/5 in Myanmar", "", "75", "", "", "",
                                                    "Fictional Infra Ltd", "Assam"]]], META)
         self.assertEqual((recs, f["outside_india"]), ([], 1))
+
+    def test_border_roads_inside_india_are_kept(self):
+        # a road TO the Nepal border is in India; only a project located "in Myanmar" (or another country) is left out
+        recs, f = nhai.parse_tables([[OCT_HEADER, ["978", "4-lane connectivity to Aaa ICP at India Nepal border on NH-999 in the State of Uttarakhand",
+                                                   "", "5", "", "", "", "Fictional Infra Ltd", "Uttarakhand"]]], META)
+        self.assertEqual((len(recs), f["outside_india"]), (1, 0))
 
     def test_header_required(self):
         with self.assertRaises(ValueError):

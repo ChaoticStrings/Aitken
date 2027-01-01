@@ -74,15 +74,20 @@ _POINT = re.compile(_KEY + _NUM, re.I)
 
 def _km(s):
     """'865+350' and '20/400' are km+metres (865.35, 20.4); '50.700' is already km. '12+68' is 12 km 68 m."""
-    m = re.fullmatch(r"(\d+)[+/](\d+)", s)      # km+metres is never negative in these sources
-    return round(int(m.group(1)) + int(m.group(2)) / 1000, 3) if m else round(float(s), 3)
+    m = re.fullmatch(r"(-?)(\d+)[+/](\d+)", s)    # "-0+342" (Sr. 842 of the Oct-2025 PDF) is 342 m before zero
+    if not m: return round(float(s), 3)
+    return round((-1 if m.group(1) else 1) * (int(m.group(2)) + int(m.group(3)) / 1000), 3)
+
+
+_LENGTH = re.compile(r"\blength\b[\s:=-]*(?:km\b\.?\s*)?-?\d+(?:[.+/]\d+)?", re.I)
 
 
 def parse_chainages(text):
     """Chainage ranges and points named in a project title -> [{"start_km", "end_km"}], in order of appearance.
     A point job (an underpass at one km) is a zero-length span. Only numbers after "Km" or "Ch" count, so blackspot
     ids like MH-04-27, lane counts and NH numbers are never read as kilometres."""
-    t = text or ""; found, used = [], []
+    # "length km 140.350" says how long, not where: blank it out (same width, so positions still line up)
+    t = _LENGTH.sub(lambda m: " " * len(m.group(0)), text or ""); found, used = [], []
     for m in _RANGE.finditer(t):
         a, b = sorted((_km(m.group(1)), _km(m.group(2)))); found.append((m.start(), a, b)); used.append((m.start(), m.end()))
     pts = [m for m in _POINT.finditer(t) if not any(s <= m.start() < e for s, e in used)]

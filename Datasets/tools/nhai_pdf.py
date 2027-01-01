@@ -15,7 +15,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import contracts as ct
 
 REQUIRED = ("sr", "title", "contractor", "state")
-OUTSIDE = re.compile(r"\b(myanmar|nepal|bhutan|bangladesh|sri lanka)\b", re.I)
+# a project located abroad says "in Myanmar"; a road TO a border ("at India Nepal border ... in the State of Uttarakhand") does not
+OUTSIDE = re.compile(r"\bin\s+(myanmar|nepal|bhutan|bangladesh|sri\s+lanka)\b", re.I)
 
 
 def column_map(header):
