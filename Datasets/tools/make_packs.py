@@ -5,7 +5,8 @@
     python3 Datasets/tools/make_packs.py --feasibility ~/crater-feasibility --out ~/atlas-packs
 
 Input  : pune.geojson, blr.geojson, nh.geojson, meta.json (what scripts/build_data.py, match_blr.py and
-         build_highways.py write; the Crater Feasibility zip ships them in public/data).
+         build_highways.py write; the Crater Feasibility zip ships them in public/data), and optionally
+         nhai.geojson and wb.geojson (build_highways.py --tag nhai|wb, from nhai_pdf.py / worldbank_awards.py).
 Output : one `aitken-datasource` pack per source, plus MANIFEST.json. Drop the packs onto Atlas.
 
 Policy decisions made here, on purpose (see docs/data/datasets.md):
@@ -58,7 +59,24 @@ SOURCES = {
                 "Geometry: OpenStreetMap contributors, ODbL 1.0.",
         notes="Each award is real per the source. Only sections whose end places and chainage pass the falsifiable check are drawn as their own blue line; "
               "every other contractor is attached to the whole highway in that state (purple): the stretch is unverified. No source document is archived yet."),
+    # The two below come from the register run of 2027-01-01 (docs/data/REGISTER_RUN_2027-01-01.md): nhai_pdf.py or
+    # worldbank_awards.py, then build_highways.py --contracts ... --tag nhai|wb. A newer edition needs these texts updated.
+    "nhai": dict(
+        file="datasource_nh_nhai.json", name="National highways: NHAI project status (01-Oct-2025) contractor records",
+        retrieved="2027-01-01", url=None,   # taken from the data: the PDF each record came from
+        license="NHAI project-status PDF, status 01-Oct-2025 (nhai.gov.in). Re-use terms not confirmed: the site's terms and copyright pages "
+                "are served only through its encrypted API and were not read. Geometry: OpenStreetMap contributors, ODbL 1.0.",
+        notes="Each award is real per NHAI. Contracts are attached to the whole highway in that state (purple) unless the end-places-and-chainage "
+              "check located the section. Archived: web.archive.org/web/20261014152421/https://nhai.gov.in/nhai/sites/default/files/mix_file/Under_construction_oct2025.pdf"),
+    "wb": dict(
+        file="datasource_nh_worldbank.json", name="National highways: World Bank contract awards (India, DS01137)",
+        retrieved="2027-01-01", url="https://financesone.worldbank.org/Contract%20Awards%20in%20Investment%20Project%20Financing%20-%20India%20Projects/DS01137",
+        license="CC BY 4.0. Attribution: The World Bank, Contract Awards in Investment Project Financing - India Projects (DS01137), as of 2026-12-31. "
+                "Geometry: OpenStreetMap contributors, ODbL 1.0.",
+        notes="Prior-reviewed Works contracts under World Bank-funded projects whose description names an NH; rural-road contracts have no geometry "
+              "to join yet and are left out. None are in Maharashtra. Subcontractors are not listed by the source."),
 }
+HIGHWAY_KEYS = ("nh", "nhai", "wb")   # all built from build_highways.py output with build_nh
 
 
 # ----------------------------------------------------------------------------------------------- names
@@ -182,13 +200,15 @@ def build_blr(features, names, keep):
 
 
 def chain_text(ch):
-    return ", ".join(f"km {x['start_km']:g}-{x['end_km']:g}" for x in (ch or [])) or "chainage not given"
+    """A point job (an underpass at one km) has start == end and reads as one km, not "km 863.2-863.2"."""
+    return ", ".join(f"km {x['start_km']:g}" if x["start_km"] == x["end_km"] else f"km {x['start_km']:g}-{x['end_km']:g}" for x in (ch or [])) or "chainage not given"
 
 
 def nh_award(c, names, keep, note):
     name, kind, is_held = names.resolve(c["contractor"])
     if is_held: return None
-    return award(name, c["contractor"], kind, keep, ref=c.get("ref"), work=c.get("title"), year=c.get("start"), status=c.get("status"), office=c.get("division"), note=note)
+    return award(name, c["contractor"], kind, keep, ref=c.get("ref"), work=c.get("title"), year=c.get("start"), cost=c.get("cost"),
+                 status=c.get("status"), office=c.get("division"), note=note)
 
 
 def build_nh(features, names, keep):
@@ -246,7 +266,7 @@ def main(argv=None):
     ap.add_argument("--data", help="folder with pune/blr/nh .geojson + meta.json (default: <work>/data)")
     ap.add_argument("--feasibility", help="an unzipped Crater Feasibility folder; reads its public/data")
     ap.add_argument("--out", default=str(ROOT / "packs"), help="output folder (default: Datasets/packs, git-ignored)")
-    ap.add_argument("--only", default="pune,blr,nh", help="comma list of: pune, blr, nh")
+    ap.add_argument("--only", default="pune,blr,nh", help="comma list of: pune, blr, nh, nhai, wb")
     ap.add_argument("--quiet", action="store_true", help="no per-pack summary lines")
     ap.add_argument("--keep-individuals", action="store_true", help="keep names that are not recognised as firms (local analysis only; never share the packs)")
     a = ap.parse_args(argv)
@@ -260,7 +280,8 @@ def main(argv=None):
 
     raw = []
     for f in feats.get("blr", []): raw += [x["contractor"] for x in f["properties"]["awards"]]
-    for f in feats.get("nh", []): raw += [c["contractor"] for c in f["properties"]["contracts"] if f["properties"]["kind"] == "nh"]
+    for k in HIGHWAY_KEYS:
+        for f in feats.get(k, []): raw += [c["contractor"] for c in f["properties"]["contracts"] if f["properties"]["kind"] == "nh"]
     names = Names(raw, a.keep_individuals)
     manifest = {"keep_individuals": a.keep_individuals, "data_dir": str(data), "packs": {}}
 
@@ -277,10 +298,11 @@ def main(argv=None):
     if "pune" in feats: emit("pune", build_pune(feats["pune"]), {})
     if "blr" in feats:
         roads, n, held = build_blr(feats["blr"], names, a.keep_individuals); emit("blr", roads, {"awards_in_source": n, "awards_held": held})
-    if "nh" in feats:
-        roads, n, held = build_nh(feats["nh"], names, a.keep_individuals)
-        urls = collections.Counter(c.get("url") for f in feats["nh"] for c in f["properties"]["contracts"] if c.get("url"))
-        emit("nh", roads, {"awards_in_source_on_highway_lines": n, "awards_held": held}, url=urls.most_common(1)[0][0] if urls else None)
+    for k in HIGHWAY_KEYS:
+        if k not in feats: continue
+        roads, n, held = build_nh(feats[k], names, a.keep_individuals)
+        urls = collections.Counter(c.get("url") for f in feats[k] for c in f["properties"]["contracts"] if c.get("url"))
+        emit(k, roads, {"awards_in_source_on_highway_lines": n, "awards_held": held}, url=urls.most_common(1)[0][0] if urls else None)
     (out / "MANIFEST.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
     if not a.quiet: print(f"wrote {len(manifest['packs'])} pack(s) to {out}")
 

@@ -1,0 +1,54 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "nh",
+    "id": "nh:NH-998:MH",
+    "name": "NH-998",
+    "state": "MH",
+    "contracts": [
+     {
+      "id": "nhai:2025-10:2",
+      "contractor": "Fictional Bridges Pvt. Ltd.",
+      "title": "Underpass at Ch. 863.200 on Aaa-Bbb Section of NH-998",
+      "chainages": [
+       {
+        "start_km": 863.2,
+        "end_km": 863.2
+       }
+      ],
+      "status": "Under construction (NHAI status 01-Oct-2025)",
+      "start": "2025-04-25",
+      "completion": null,
+      "division": "NHAI",
+      "url": "https://example.invalid/nhai.pdf",
+      "ref": "NHAI status 2025-10, Sr. 2",
+      "highway": "NH-998",
+      "locate": "no_place_names_parsed"
+     }
+    ]
+   },
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       73.8,
+       18.5
+      ],
+      [
+       73.85,
+       18.45
+      ],
+      [
+       73.9,
+       18.4
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
